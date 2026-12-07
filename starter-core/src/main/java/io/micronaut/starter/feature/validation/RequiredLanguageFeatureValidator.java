@@ -35,7 +35,7 @@ public class RequiredLanguageFeatureValidator implements FeatureValidator {
     public void validatePreProcessing(Options options, ApplicationType applicationType, Set<Feature> features) {
         Map<Language, Set<String>> requiredLanguages = new HashMap<>();
         for (Feature feature: features) {
-            if (feature instanceof LanguageSpecificFeature specificFeature) {
+            if (feature instanceof LanguageSpecificFeature specificFeature && !specificFeature.supports(options)) {
                 Language lang = specificFeature.getRequiredLanguage();
                 requiredLanguages.compute(lang, (key, value) -> {
                     if (value == null) {

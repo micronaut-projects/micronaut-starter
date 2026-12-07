@@ -82,12 +82,9 @@ tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
 
     void 'With #language, #testFramework and #jdk and kapt we use the kotlin toolchain for JDK25'(Language language, TestFramework testFramework, JdkVersion jdk) {
         when:
-        List<String> features = language == Language.KOTLIN
-                ? ['kapt']
-                : []
         String template = new BuildBuilder(beanContext, BuildTool.GRADLE)
                 .language(language)
-                .features(features)
+                .features(['kapt'])
                 .jdkVersion(jdk)
                 .testFramework(testFramework)
                 .render()
@@ -113,6 +110,7 @@ tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
         where:
         language        | testFramework        | jdk
         Language.KOTLIN | TestFramework.JUNIT  | JdkVersion.JDK_25
+        Language.JAVA   | TestFramework.KOTEST | JdkVersion.JDK_25
     }
 
     void 'test spock with Maven applies gmavenplus plugin'() {
