@@ -110,7 +110,7 @@ class MicronautDevelocitySpec extends ApplicationContextSpec implements CommandO
 
         then:
         xml.name() == new QName('https://www.gradle.com/develocity-maven', 'develocity')
-        xml.server.url.text() == 'https://ge.micronaut.io'
+        xml.server.url.text() == 'https://develocity.micronaut.io'
         xml.buildScan.publish.text() == 'ALWAYS'
         !xml.buildCache.remote.storeEnabled // Not set in here, this is handled in custom data
     }
