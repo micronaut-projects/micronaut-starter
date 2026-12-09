@@ -79,7 +79,7 @@ public abstract class CoordinatesSourceGenerator extends DefaultTask {
      * We use this as a cache key, as otherwise we can cache the Windows CLI build, which results in checkstyle errors.
      *
      * @return The line separator
-     * @see <a href="https://ge.micronaut.io/s/wgjbaaupb3qsy/console-log?page=1#L49">A build with the issue</a>
+     * @see <a href="https://develocity.micronaut.io/s/wgjbaaupb3qsy/console-log?page=1#L49">A build with the issue</a>
      */
     @Input
     public abstract Property<String> getLineSeparator();
