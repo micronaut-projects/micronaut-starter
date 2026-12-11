@@ -90,7 +90,8 @@ class PyronautSpec extends BeanContextSpec implements CommandOutputFixture {
         String codingSkill = output[".agents/skills/pyronaut-coding/SKILL.md"]
         codingSkill.contains("name: pyronaut-coding")
         codingSkill.contains("Prefer classless route modules")
-        codingSkill.contains("message_service: MessageService = Inject()")
+        // the route example declares the attribute on a line of its own, not only in the prose
+        codingSkill.contains("\nmessage_service: MessageService = Inject()\n")
         !codingSkill.contains("message_service: Annotated[MessageService, Inject]\n")
         codingSkill.contains("from micronaut.http.annotation import Get")
         codingSkill.contains("not `from io.micronaut.http.annotation import Get`")
