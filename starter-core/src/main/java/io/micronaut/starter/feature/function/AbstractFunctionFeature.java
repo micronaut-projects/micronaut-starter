@@ -69,30 +69,28 @@ public abstract class AbstractFunctionFeature implements FunctionFeature, Micron
             from dataclasses import dataclass
             from typing import Annotated
 
-            from micronaut.http import MediaType
-            from micronaut.http.annotation import Body, Get, Post
-            from micronaut.serde.annotation import Serdeable
+            from pyronaut import http, serde
 
 
-            @Serdeable
+            @serde.serdeable
             @dataclass
             class SampleInputMessage:
                 name: str
 
 
-            @Serdeable
+            @serde.serdeable
             @dataclass
             class SampleReturnMessage:
                 message: str
 
 
-            @Get(value="%s", produces=MediaType.TEXT_PLAIN)
+            @http.get("%s", produces=http.MediaType.TEXT_PLAIN)
             def index() -> str:
                 return "Example Response"
 
 
-            @Post(value="%s")
-            def post_method(input_message: Annotated[SampleInputMessage, Body]) -> SampleReturnMessage:
+            @http.post("%s")
+            def post_method(input_message: Annotated[SampleInputMessage, http.Body]) -> SampleReturnMessage:
                 return SampleReturnMessage(
                     f"Hello {input_message.name}, thank you for sending the message"
                 )

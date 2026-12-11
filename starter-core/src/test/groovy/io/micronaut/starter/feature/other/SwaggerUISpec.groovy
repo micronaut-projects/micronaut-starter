@@ -79,7 +79,7 @@ class SwaggerUISpec extends ApplicationContextSpec implements CommandOutputFixtu
         then:
         output.containsKey("src/example/micronaut/default_controller.py")
         !output.containsKey("src/example/micronaut/DefaultController.py")
-        output["src/example/micronaut/default_controller.py"].contains("@Get(value=\"/default\", produces=\"text/plain\")")
+        output["src/example/micronaut/default_controller.py"].contains("@http.get(\"/default\", produces=\"text/plain\")")
         !output["src/example/micronaut/default_controller.py"].contains("package example.micronaut;")
     }
 }
