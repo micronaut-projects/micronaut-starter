@@ -128,12 +128,22 @@ class PyronautSpec extends BeanContextSpec implements CommandOutputFixture {
         )
 
         then:
-        output["config/application.toml"].contains("schema-generate = 'CREATE'")
-        !output["config/application.toml"].contains("CREATE_DROP")
-        output.find { path, content -> path.contains("application-test") && content.contains("CREATE_DROP") }
+        String application = output["config/application.toml"]
+        application.contains("[${table}]\n")
+        application.contains("schema-generate = 'CREATE'")
+        !application.contains("CREATE_DROP")
+
+        and: 'the tests drop the schema under the key this data access feature reads'
+        String testConfig = output.find { path, content -> path.endsWith("application-test.toml") }?.value
+        testConfig != null
+        Map<String, String> testValues = tomlValues(testConfig)
+        testValues["${table}.schema-generate".toString()] == "'CREATE_DROP'"
+        !testValues.containsKey("${otherTable}.schema-generate".toString())
 
         where:
-        feature << ["data-jdbc", "data-r2dbc"]
+        feature      | table                        | otherTable
+        "data-jdbc"  | "datasources.default"        | "r2dbc.datasources.default"
+        "data-r2dbc" | "r2dbc.datasources.default"  | "datasources.default"
     }
 
     void "pyronaut leaves schema generation to migrations"() {
@@ -320,5 +330,23 @@ class PyronautSpec extends BeanContextSpec implements CommandOutputFixture {
         String pyproject = output["pyproject.toml"]
         pyproject.contains('"org.springframework.security:spring-security-crypto:6.2.0"')
         pyproject.contains('"org.slf4j:jcl-over-slf4j"')
+    }
+
+    /**
+     * The values of a flat TOML file by their full keys, whether a key is written under a table
+     * ({@code [datasources.default]} then {@code schema-generate = ...}) or dotted at the top level.
+     */
+    private static Map<String, String> tomlValues(String toml) {
+        Map<String, String> values = [:]
+        String table = ""
+        for (String line : toml.readLines()*.trim()) {
+            if (line.startsWith("[") && line.endsWith("]")) {
+                table = line.substring(1, line.length() - 1) + "."
+            } else if (line.contains("=") && !line.startsWith("#")) {
+                int separator = line.indexOf("=")
+                values[table + line.substring(0, separator).trim()] = line.substring(separator + 1).trim()
+            }
+        }
+        values
     }
 }
