@@ -129,8 +129,9 @@ class PyronautSpec extends BeanContextSpec implements CommandOutputFixture {
 
         then:
         String application = output["config/application.toml"]
-        application.contains("[${table}]\n")
-        application.contains("schema-generate = 'CREATE'")
+        Map<String, String> applicationValues = tomlValues(application)
+        applicationValues["${table}.schema-generate".toString()] == "'CREATE'"
+        !applicationValues.containsKey("${otherTable}.schema-generate".toString())
         !application.contains("CREATE_DROP")
 
         and: 'the tests drop the schema under the key this data access feature reads'
