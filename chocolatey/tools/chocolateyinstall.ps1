@@ -1,10 +1,10 @@
-$version = '5.2.8'
+$version = '5.2.9'
 
 $packageArgs = @{
   packageName   = $env:ChocolateyPackageName
   unzipLocation = "$(Split-Path -parent $MyInvocation.MyCommand.Definition)"
   url           = "https://github.com/micronaut-projects/micronaut-starter/releases/download/v$version/mn-win-amd64-v$version.zip"
-  checksum      = '2C68C29A4DA486815AB9B36A0EF945A6A5128AF2D1ADE298AEB3763F046875F5'
+  checksum      = '3D85EAECFF9474F92728CBFC121CDD107904E3F9C86A6E421FB40BA22E7EF566'
   checksumType  = 'sha256'
 }
 
