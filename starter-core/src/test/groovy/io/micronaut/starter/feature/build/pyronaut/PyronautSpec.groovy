@@ -119,6 +119,36 @@ class PyronautSpec extends BeanContextSpec implements CommandOutputFixture {
         output["config/application.toml"].contains("db-type = 'mysql'")
     }
 
+    void "pyronaut keeps development data across restarts and drops the schema only in tests"() {
+        when:
+        Map<String, String> output = generate(
+                ApplicationType.DEFAULT,
+                new Options(Language.PYTHON, TestFramework.PYTEST, BuildTool.PYRONAUT),
+                [feature, "mysql"]
+        )
+
+        then:
+        output["config/application.toml"].contains("schema-generate = 'CREATE'")
+        !output["config/application.toml"].contains("CREATE_DROP")
+        output.find { path, content -> path.contains("application-test") && content.contains("CREATE_DROP") }
+
+        where:
+        feature << ["data-jdbc", "data-r2dbc"]
+    }
+
+    void "pyronaut leaves schema generation to migrations"() {
+        when:
+        Map<String, String> output = generate(
+                ApplicationType.DEFAULT,
+                new Options(Language.PYTHON, TestFramework.PYTEST, BuildTool.PYRONAUT),
+                ["data-jdbc", "mysql", "flyway"]
+        )
+
+        then:
+        !output["config/application.toml"].contains("schema-generate")
+        !output.find { path, content -> path.contains("application-test") && content.contains("schema-generate") }
+    }
+
     void "pyronaut includes Micrometer's runtime registry classes"() {
         when:
         Map<String, String> output = generate(
