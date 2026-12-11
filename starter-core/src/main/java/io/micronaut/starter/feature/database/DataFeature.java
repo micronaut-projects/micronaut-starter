@@ -22,6 +22,7 @@ import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
 import io.micronaut.starter.build.dependencies.Priority;
 import io.micronaut.starter.feature.Category;
 import io.micronaut.starter.feature.OneOfFeature;
+import io.micronaut.starter.feature.config.ApplicationConfiguration;
 import io.micronaut.starter.feature.migration.MigrationFeature;
 import io.micronaut.starter.options.BuildTool;
 
@@ -44,10 +45,36 @@ public interface DataFeature extends OneOfFeature {
     default Map<String, Object> getDatasourceConfig(GeneratorContext generatorContext, DatabaseDriverFeature driverFeature) {
         Map<String, Object> conf = new LinkedHashMap<>();
         if (!generatorContext.isFeaturePresent(MigrationFeature.class)) {
-            conf.put("datasources.default.schema-generate", "CREATE_DROP");
+            conf.put(SCHEMA_GENERATE_KEY, applicationSchemaGenerate(generatorContext));
         }
         conf.put("datasources.default.dialect", driverFeature.getDataDialect());
         return conf;
+    }
+
+    /**
+     * The schema generation of the application configuration. {@code pyronaut dev} restarts the application on
+     * many source changes, and {@code CREATE_DROP} would drop the development data each time, so Pyronaut projects
+     * create missing tables and keep {@code CREATE_DROP} for the tests.
+     *
+     * @param generatorContext The generator context
+     * @return {@code CREATE} for a Pyronaut project, otherwise {@code CREATE_DROP}
+     */
+    static String applicationSchemaGenerate(GeneratorContext generatorContext) {
+        return generatorContext.getBuildTool() == BuildTool.PYRONAUT ? "CREATE" : "CREATE_DROP";
+    }
+
+    /**
+     * Drops and recreates the schema in the tests of a Pyronaut project, whose application configuration only
+     * creates missing tables.
+     *
+     * @param generatorContext The generator context
+     * @param key The schema generation property
+     */
+    static void addTestSchemaGenerate(GeneratorContext generatorContext, String key) {
+        if (generatorContext.getBuildTool() == BuildTool.PYRONAUT
+                && !generatorContext.isFeaturePresent(MigrationFeature.class)) {
+            generatorContext.getConfiguration("test", ApplicationConfiguration.testConfig()).put(key, "CREATE_DROP");
+        }
     }
 
     static Dependency dataProcessorDependency(BuildTool buildTool) {

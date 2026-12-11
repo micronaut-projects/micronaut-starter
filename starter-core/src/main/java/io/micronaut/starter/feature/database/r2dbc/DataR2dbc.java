@@ -38,6 +38,7 @@ import java.util.Map;
 public class DataR2dbc implements R2dbcFeature, DataFeature, TransactionalNotSupported {
 
     public static final String NAME = "data-r2dbc";
+    public static final String R2DBC_SCHEMA_GENERATE_KEY = "r2dbc.datasources.default.schema-generate";
 
     private static final Dependency DEPENDENCY_MICRONAUT_DATA_R2DBC = MicronautDependencyUtils.dataDependency()
             .artifactId("micronaut-data-r2dbc")
@@ -72,13 +73,14 @@ public class DataR2dbc implements R2dbcFeature, DataFeature, TransactionalNotSup
 
         DatabaseDriverFeature dbFeature = generatorContext.getRequiredFeature(DatabaseDriverFeature.class);
         generatorContext.getConfiguration().addNested(getDatasourceConfig(generatorContext, dbFeature));
+        DataFeature.addTestSchemaGenerate(generatorContext, R2DBC_SCHEMA_GENERATE_KEY);
     }
 
     @Override
     public Map<String, Object> getDatasourceConfig(GeneratorContext generatorContext, DatabaseDriverFeature driverFeature) {
         Map<String, Object> conf = new LinkedHashMap<>();
         if (!generatorContext.isFeaturePresent(MigrationFeature.class)) {
-            conf.put("r2dbc.datasources.default.schema-generate", "CREATE_DROP");
+            conf.put(R2DBC_SCHEMA_GENERATE_KEY, DataFeature.applicationSchemaGenerate(generatorContext));
         }
         conf.put("r2dbc.datasources.default.dialect", driverFeature.getDataDialect());
         return conf;

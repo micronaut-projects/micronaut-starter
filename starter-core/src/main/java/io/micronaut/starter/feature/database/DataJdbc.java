@@ -71,6 +71,7 @@ public class DataJdbc implements DataFeature {
 
         DatabaseDriverFeature dbFeature = generatorContext.getRequiredFeature(DatabaseDriverFeature.class);
         generatorContext.getConfiguration().addNested(getDatasourceConfig(generatorContext, dbFeature));
+        DataFeature.addTestSchemaGenerate(generatorContext, SCHEMA_GENERATE_KEY);
     }
 
     @Override
