@@ -49,10 +49,10 @@ public class WorkflowsUtils {
     public static Template createExampleController(Project project, Language language) {
         if (language == Language.PYTHON) {
             return new StringTemplate("src/{packagePath}/default_controller.py", """
-                from micronaut.http.annotation import Get
+                from pyronaut import http
 
 
-                @Get(value="/default", produces="text/plain")
+                @http.get("/default", produces="text/plain")
                 def default_index() -> str:
                     return "Example Response"
                 """);

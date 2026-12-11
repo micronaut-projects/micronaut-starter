@@ -54,6 +54,31 @@ public class PyronautAgentSkills implements DefaultFeature, PythonSpecificFeatur
                 Template.ROOT,
                 ".agents/skills/pyronaut-coding/SKILL.md",
                 pyronautCodingSkill()));
+        // not every agent looks under .agents/skills: AGENTS.md points to them, and Claude Code reads CLAUDE.md
+        generatorContext.addTemplate("pyronautAgentsMd", new StringTemplate(
+                Template.ROOT,
+                "AGENTS.md",
+                agentsMd()));
+        generatorContext.addTemplate("pyronautClaudeMd", new StringTemplate(
+                Template.ROOT,
+                "CLAUDE.md",
+                "@AGENTS.md\n"));
+    }
+
+    private static String agentsMd() {
+        return """
+            # Agent Instructions
+
+            This is a Pyronaut project: a Micronaut application written in Python, running on GraalPy inside the JVM. It is not a CPython or FastAPI project, and the habits of those projects often do not apply.
+
+            Before changing the project, read the skills under `.agents/skills/`:
+
+            - `.agents/skills/pyronaut-project/SKILL.md`: project layout, `pyproject.toml`, dependency scopes, and generated files.
+            - `.agents/skills/pyronaut-cli/SKILL.md`: the `pyronaut` commands for installing, processing, running, and testing.
+            - `.agents/skills/pyronaut-coding/SKILL.md`: how to write application code and tests, and the traps to avoid.
+
+            Run `pyronaut test` after changing code, and `pyronaut install` after changing dependencies.
+            """;
     }
 
     private static String pyronautProjectSkill() {
@@ -123,7 +148,7 @@ public class PyronautAgentSkills implements DefaultFeature, PythonSpecificFeatur
 
             ## Generated Files
 
-            `pyronaut install` creates local JSON schemas and schema directives for `pyproject.toml` and `application.toml` when those files exist. It also writes IDE stubs under `__pyronaut__/ide-stubs` so imports such as `micronaut.http.annotation` and `jakarta.inject` resolve in editors. Treat those files as generated output and rerun `pyronaut install` instead of editing them.
+            `pyronaut install` creates local JSON schemas and schema directives for `pyproject.toml` and `application.toml` when those files exist. It also writes IDE stubs under `__pyronaut__/ide-stubs` so imports such as `pyronaut.http` and `micronaut.http.annotation` resolve in editors. Treat those files as generated output and rerun `pyronaut install` instead of editing them.
             """;
     }
 
@@ -195,7 +220,7 @@ public class PyronautAgentSkills implements DefaultFeature, PythonSpecificFeatur
             - Write typed Python. Add parameter and return type annotations for route handlers, services, clients, repositories, DTOs, entities, configuration objects, and tests.
             - Prefer Python dataclasses for structured data: request bodies, response models, DTOs, configuration properties, JSON schema inputs, and data entities.
             - Keep required values non-optional. Use `None` and `| None` only for values that are genuinely optional or framework-populated, such as generated IDs and timestamps.
-            - Use `@Serdeable` on dataclasses that cross JSON or HTTP boundaries. Add `@JsonSchema` when schema generation is part of the feature.
+            - Use `@serde.serdeable` on dataclasses that cross JSON or HTTP boundaries. Add `@JsonSchema` when schema generation is part of the feature.
             - Use `@MappedEntity` plus `typing.Annotated` metadata for Micronaut Data entities.
             - Keep module names snake_case under `src/<package>/`.
 
@@ -206,36 +231,52 @@ public class PyronautAgentSkills implements DefaultFeature, PythonSpecificFeatur
             ```python
             from typing import Annotated
 
-            from jakarta.inject import Inject
-            from micronaut.http.annotation import Body, Get, Post
+            from pyronaut import context, http
 
             from .services import MessageService, Person
 
-            message_service: MessageService = Inject()
+            message_service: MessageService = context.Inject()
 
-            @Get(value="/hello/{name}", produces="application/json")
+            @http.get("/hello/{name}", produces="application/json")
             def hello(name: str) -> dict[str, str]:
                 return {"message": message_service.say_hello(name)}
 
-            @Post(value="/hello")
-            def create(person: Annotated[Person, Body]) -> Person:
+            @http.post("/hello")
+            def create(person: Annotated[Person, http.Body]) -> Person:
                 return person
             ```
 
             Move business logic into injected services. Use classes when the Micronaut feature requires a type, such as clients, filters, repositories, configuration properties, MCP tools, or framework interfaces.
 
-            Constructor injection is preferred for class beans. In classless route modules, inject a module attribute by assigning `Inject()`: `message_service: MessageService = Inject()`. Do not write a bare annotation such as `message_service: Annotated[MessageService, Inject]`: it declares a name that is never assigned, so linters such as ruff report it as undefined (F821) wherever it is used.
+            Constructor injection is preferred for class beans. In classless route modules, inject a module attribute by assigning `context.Inject()`: `message_service: MessageService = context.Inject()`. Do not write a bare annotation such as `message_service: Annotated[MessageService, context.Inject]`: it declares a name that is never assigned, so linters such as ruff report it as undefined (F821) wherever it is used.
 
             ## Imports
 
-            Import Java-backed Micronaut APIs through the generated Python package names:
+            Import Micronaut APIs through the Pyronaut facades, which gather the types of a feature area under one module:
+
+            - `from pyronaut import http` for routes (`@http.controller`, `@http.get`, `@http.post`, `http.Body`, `http.HttpResponse`).
+            - `from pyronaut import context` for beans and injection (`@context.singleton`, `context.Inject()`, `@context.factory`).
+            - `from pyronaut import serde, validation, data` for serialization, constraints such as `validation.NotBlank`, and Micronaut Data.
+            - Facades export each annotation under its snake_case name and its Java name: `@http.get` and `@http.Get` are the same.
+
+            A type that no facade covers is imported directly, through the generated Python package names:
 
             - Use `from micronaut.http.annotation import Get`, not `from io.micronaut.http.annotation import Get`.
-            - Use `from micronaut.serde.annotation import Serdeable`.
-            - Use `from jakarta.inject import Singleton` or `Inject`.
             - Use `import java` and `java.type("fully.qualified.JavaType")` when a Java class is not exposed as a Python stub or needs an exact JVM type.
 
             The Java `io.micronaut` package is exposed as the Python package `micronaut` because Python already has a standard `io` module. When a Java package segment conflicts with a Python keyword, use the generated trailing-underscore package segment, such as `from micronaut.core.async_.annotation import SingleResult`.
+
+            ## Traps
+
+            Python code runs on GraalPy inside the JVM, in contexts that Micronaut creates. These habits from CPython and FastAPI fail:
+
+            - **Java `Optional` is not `None`.** Repository methods such as `findById` return a Java `Optional`, which is always truthy. Write `book = repository.findById(id).orElse(None)` and then test `if book is None:`, or use `.isPresent()`; never `if repository.findById(id):`.
+            - **No sockets.** Python's own networking does not work inside the application: `socket`, `ssl`, DNS, and the clients built on them, such as `requests`, `httpx`, `aiohttp` and `urllib.request`. Use `from pyronaut import requests`, a declarative client from `pyronaut.http.client`, or Micronaut Data for databases.
+            - **No threads by default.** Starting a `threading.Thread` or a `ThreadPoolExecutor` fails unless `graalpy.context.allow-create-thread` is enabled. Run blocking work with `@scheduling.execute_on` and Micronaut executors.
+            - **C extensions need native access.** Packages with native code, such as NumPy, need `allow-native-access = true` under `[graalpy.context]` in the application configuration, and load in only one pooled context unless native module isolation is enabled. Many CPython packages have no GraalPy wheel at all; SQLAlchemy fails at import, so use Micronaut Data.
+            - **Async features need the Netty integration.** `async def` routes, streaming responses and server-sent events run on the Netty event loop, which needs `io.micronaut:micronaut-context-python-netty` in the runtime dependencies.
+            - **Routes are found when the project is processed.** Decorate module-level functions and controller methods. A route added at runtime, by calling a decorator in a loop or a function, or through an API such as FastAPI's `add_api_route`, is never registered.
+            - **No `asyncio.run()`.** The application already runs an event loop; write `async def` routes and methods and `await` inside them.
 
             ## Dependencies And Unsupported Patterns
 
@@ -252,15 +293,14 @@ public class PyronautAgentSkills implements DefaultFeature, PythonSpecificFeatur
             ```python
             from typing import Annotated
 
-            from jakarta.inject import Inject
-            from micronaut.context import ApplicationContext
             from micronaut.test.extensions.junit5.annotation import MicronautTest
+            from pyronaut import context
 
             MicronautTest()
-            context: Annotated[ApplicationContext, Inject]
+            application_context: Annotated[context.ApplicationContext, context.Inject]
 
             def test_root():
-                assert context is not None
+                assert application_context.running
             ```
 
             JUnit modules use JUnit lifecycle and dependency-injection semantics (`@BeforeAll`, `@BeforeEach`, and Micronaut injection). Pytest modules use pytest fixtures and hooks. Keep the styles separate; a pytest module cannot be executed through direct in-memory source execution.

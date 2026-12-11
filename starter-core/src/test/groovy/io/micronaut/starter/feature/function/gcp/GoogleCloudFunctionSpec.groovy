@@ -116,9 +116,10 @@ class GoogleCloudFunctionSpec extends BeanContextSpec  implements CommandOutputF
         then:
         output.containsKey('src/main.py')
         controller
-        controller.contains('from micronaut.serde.annotation import Serdeable')
-        controller.contains('@Serdeable')
-        controller.contains('@Get(value="/foo", produces=MediaType.TEXT_PLAIN)')
+        controller.contains('from pyronaut import http, serde')
+        controller.contains('@serde.serdeable')
+        controller.contains('@http.get("/foo", produces=http.MediaType.TEXT_PLAIN)')
+        controller.contains('Annotated[SampleInputMessage, http.Body]')
         controller.contains('class SampleInputMessage')
         controller.contains('class SampleReturnMessage')
         pyproject.contains('"io.micronaut.gcp:micronaut-gcp-function-http"')
