@@ -75,6 +75,25 @@ class KotlinSymbolProcessingSpec extends ApplicationContextSpec implements Comma
         buildTool << BuildTool.valuesGradle()
     }
 
+    void "test #buildTool ksp is applied for #language and Kotest"(BuildTool buildTool, Language language) {
+        when:
+        String template = new BuildBuilder(beanContext, buildTool)
+                .language(language)
+                .testFramework(TestFramework.KOTEST)
+                .render()
+        BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, language, TestFramework.KOTEST, template)
+
+        then:
+        verifier.hasBuildPlugin("org.jetbrains.kotlin.jvm")
+        verifier.hasBuildPlugin("com.google.devtools.ksp")
+        verifier.hasBuildPlugin("org.jetbrains.kotlin.plugin.allopen")
+        !verifier.hasBuildPlugin("org.jetbrains.kotlin.kapt")
+        verifier.hasAnnotationProcessor("io.micronaut", "micronaut-http-validation")
+
+        where:
+        [buildTool, language] << [BuildTool.valuesGradle(), [Language.JAVA, Language.GROOVY]].combinations()
+    }
+
     void "org.gradle.jvmargs is only added for KSP"() {
         when:
         Map<String, String> output = generate(ApplicationType.DEFAULT, new Options(Language.JAVA, TestFramework.DEFAULT_OPTION, BuildTool.GRADLE_KOTLIN, JdkVersion.JDK_25))

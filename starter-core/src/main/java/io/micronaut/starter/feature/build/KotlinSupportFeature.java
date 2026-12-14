@@ -28,6 +28,7 @@ import io.micronaut.starter.feature.test.TestFeature;
 import io.micronaut.starter.options.BuildTool;
 import io.micronaut.starter.options.JdkVersion;
 import io.micronaut.starter.options.Language;
+import io.micronaut.starter.options.Options;
 import io.micronaut.starter.options.TestFramework;
 import io.micronaut.starter.template.StringTemplate;
 
@@ -61,6 +62,14 @@ public interface KotlinSupportFeature extends OneOfFeature, KotlinSpecificFeatur
     @Override
     default boolean supports(ApplicationType applicationType) {
         return true;
+    }
+
+    // Kotlin test frameworks need Kotlin support in Java and Groovy projects too.
+    @Override
+    default boolean supports(Options options) {
+        return supports(options.getBuildTool()) &&
+                supports(options.getTestFramework()) &&
+                KotlinSupportFeature.shouldApply(options.getLanguage(), options.getTestFramework());
     }
     
     @Override
