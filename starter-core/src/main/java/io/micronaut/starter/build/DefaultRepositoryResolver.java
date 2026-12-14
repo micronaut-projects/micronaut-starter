@@ -17,6 +17,7 @@ package io.micronaut.starter.build;
 
 import org.jspecify.annotations.NonNull;
 import io.micronaut.starter.application.generator.GeneratorContext;
+import io.micronaut.starter.feature.build.GoogleMavenCentralFeature;
 import io.micronaut.starter.options.Options;
 import io.micronaut.starter.util.VersionInfo;
 import jakarta.inject.Singleton;
@@ -28,27 +29,16 @@ import java.util.Map;
 
 @Singleton
 public class DefaultRepositoryResolver implements RepositoryResolver {
-    private Map<String, Repository> repositories = new HashMap<>();
-
-    public DefaultRepositoryResolver() {
-        addRepository(new MavenCentral());
-    }
-
     @Override
     @NonNull
     public List<Repository> resolveRepositories(@NonNull GeneratorContext generatorContext) {
-        addFeatureWhichRequireRepositories(generatorContext);
-        return new ArrayList<>(repositories.values());
-    }
-
-    private void addRepository(Repository repository) {
-        repositories.put(repository.getId(), repository);
-    }
-
-    private void addFeatureWhichRequireRepositories(GeneratorContext generatorContext) {
+        Map<String, Repository> repositories = new HashMap<>();
+        addRepository(repositories, generatorContext.hasFeature(GoogleMavenCentralFeature.class)
+                ? new GoogleMavenCentral()
+                : new MavenCentral());
         if (shouldAddSnapshotRepository(generatorContext)) {
-            addRepository(new S01SonatypeSnapshots());
-            addRepository(new CentralSnapshotRepository());
+            addRepository(repositories, new S01SonatypeSnapshots());
+            addRepository(repositories, new CentralSnapshotRepository());
         }
         generatorContext.getFeatures()
                 .getFeatures()
@@ -56,9 +46,14 @@ public class DefaultRepositoryResolver implements RepositoryResolver {
                 .filter(RequiresRepository.class::isInstance)
                 .forEach(f -> {
                     for (Repository repository : ((RequiresRepository) f).getRepositories()) {
-                        addRepository(repository);
+                        addRepository(repositories, repository);
                     }
                 });
+        return new ArrayList<>(repositories.values());
+    }
+
+    private static void addRepository(Map<String, Repository> repositories, Repository repository) {
+        repositories.put(repository.getId(), repository);
     }
 
     boolean shouldAddSnapshotRepository(GeneratorContext generatorContext) {
