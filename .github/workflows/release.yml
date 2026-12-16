@@ -295,12 +295,34 @@ jobs:
           url="https://github.com/micronaut-projects/micronaut-starter/releases/download/${TAG}/${ARCHIVE}-${TAG}.zip"
           curl -sfL "$url" -o cli.zip
           sha256=$(sha256sum cli.zip | awk '{ print $1 }')
-          # Milestones and release candidates must not become the default (stable) version
-          if [[ "$version" == *-M* || "$version" == *-RC* || "$version" == *-SNAPSHOT ]]; then
-            tags="latest"
-          else
-            tags="stable, latest"
-          fi
+          # Tag only when this release is the newest one, so a maintenance release of an older line
+          # (e.g. 5.2.11 after 5.3.0) does not take the default (stable) or latest from the newer line.
+          # stable: newest GA release, sets the default. latest: newest release, pre-releases included.
+          curl -sf "https://state.sdkman.io/versions/micronaut?platform=${{ matrix.platform }}" -o versions.json
+          tags=$(python3 - "$version" versions.json <<'PY'
+          import json, re, sys
+
+          def key(v):
+              m = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)(?:-(M|RC)(\d+))?', v)
+              if not m:
+                  return None
+              major, minor, patch, kind, n = m.groups()
+              return (int(major), int(minor), int(patch), {'M': 0, 'RC': 1, None: 2}[kind], int(n or 0))
+
+          version = sys.argv[1]
+          new = key(version)
+          if new is None:
+              sys.exit(f"Unsupported version format: {version}")
+          existing = [k for k in (key(v['version']) for v in json.load(open(sys.argv[2]))) if k]
+          tags = []
+          if new[3] == 2 and all(new >= k for k in existing if k[3] == 2):
+              tags.append('stable')
+          if all(new >= k for k in existing):
+              tags.append('latest')
+          print(', '.join(tags))
+          PY
+          )
+          echo "SDKMAN! tags for ${version} on ${{ matrix.platform }}: '${tags}'"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "url=${url}" >> "$GITHUB_OUTPUT"
           echo "sha256=${sha256}" >> "$GITHUB_OUTPUT"
