@@ -4,7 +4,6 @@ plugins {
     id "application"
     id "com.gradleup.shadow"
     id("nu.studer.rocker")
-    id "io.sdkman.vendors"
 }
 
 def generateManpageAsciiDoc = tasks.register("generateManpageAsciiDoc", io.micronaut.internal.starter.tasks.GenerateManpageAsciidoc) {

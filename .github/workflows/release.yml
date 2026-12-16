@@ -268,32 +268,54 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   sdkman:
-    name: Release to SDKMAN!
+    name: Release to SDKMAN! (${{ matrix.platform }})
     runs-on: ubuntu-latest
     needs: [linux, macos, macos-arm, windows]
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - platform: LINUX_X64
+            archive: mn-linux-amd64
+          - platform: MAC_X64
+            archive: mn-darwin-amd64
+          - platform: MAC_ARM64
+            archive: mn-darwin-aarch64
+          - platform: WINDOWS_X64
+            archive: mn-win-amd64
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ github.sha }}
-          token: ${{ secrets.GH_TOKEN }}
-      - name: Set up JDK
-        uses: actions/setup-java@v5
-        with:
-          distribution: 'temurin'
-          java-version: '25'
-      - name: Set the current release version
-        id: release_version
-        run: |
-          release_version=${GITHUB_REF:11}
-          sed -i "s/^projectVersion.*$/projectVersion\=${release_version}/" gradle.properties
-          echo "release_version=${release_version}" >> $GITHUB_OUTPUT
-      - name: SDKMAN! release
+      - name: Compute release version, URL, checksum and tags
+        id: release
         env:
-          GVM_SDKVENDOR_KEY: ${{ secrets.GVM_SDKVENDOR_KEY }}
-          GVM_SDKVENDOR_TOKEN: ${{ secrets.GVM_SDKVENDOR_TOKEN }}
-          DEVELOCITY_ACCESS_KEY: ${{ secrets.GRADLE_ENTERPRISE_ACCESS_KEY }}
-        run: ./gradlew sdkRelease --no-daemon
+          TAG: ${{ github.event.release.tag_name }}
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          version="${TAG#v}"
+          url="https://github.com/micronaut-projects/micronaut-starter/releases/download/${TAG}/${ARCHIVE}-${TAG}.zip"
+          curl -sfL "$url" -o cli.zip
+          sha256=$(sha256sum cli.zip | awk '{ print $1 }')
+          # Milestones and release candidates must not become the default (stable) version
+          if [[ "$version" == *-M* || "$version" == *-RC* || "$version" == *-SNAPSHOT ]]; then
+            tags="latest"
+          else
+            tags="stable, latest"
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${sha256}" >> "$GITHUB_OUTPUT"
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
+      - name: Publish to SDKMAN!
+        uses: sdkman/sdkman-release-action@v1
+        with:
+          email: ${{ secrets.SDKMAN_VENDOR_EMAIL }}
+          password: ${{ secrets.SDKMAN_VENDOR_PASSWORD }}
+          candidate: micronaut
+          version: ${{ steps.release.outputs.version }}
+          platform: ${{ matrix.platform }}
+          url: ${{ steps.release.outputs.url }}
+          checksum-sha-256: ${{ steps.release.outputs.sha256 }}
+          tags: ${{ steps.release.outputs.tags }}
   gcr:
     name: Deploy to Cloud Run
     runs-on: ubuntu-latest
