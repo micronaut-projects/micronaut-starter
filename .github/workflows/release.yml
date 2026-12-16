@@ -271,6 +271,9 @@ jobs:
     name: Release to SDKMAN! (${{ matrix.platform }})
     runs-on: ubuntu-latest
     needs: [linux, macos, macos-arm, windows]
+    concurrency:
+      group: sdkman-release-${{ matrix.platform }}
+      queue: max
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -285,6 +288,10 @@ jobs:
           - platform: WINDOWS_X64
             archive: mn-win-amd64
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
       - name: Compute release version, URL, checksum and tags
         id: release
         env:
@@ -299,29 +306,7 @@ jobs:
           # (e.g. 5.2.11 after 5.3.0) does not take the default (stable) or latest from the newer line.
           # stable: newest GA release, sets the default. latest: newest release, pre-releases included.
           curl -sf "https://state.sdkman.io/versions/micronaut?platform=${{ matrix.platform }}" -o versions.json
-          tags=$(python3 - "$version" versions.json <<'PY'
-          import json, re, sys
-
-          def key(v):
-              m = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)(?:-(M|RC)(\d+))?', v)
-              if not m:
-                  return None
-              major, minor, patch, kind, n = m.groups()
-              return (int(major), int(minor), int(patch), {'M': 0, 'RC': 1, None: 2}[kind], int(n or 0))
-
-          version = sys.argv[1]
-          new = key(version)
-          if new is None:
-              sys.exit(f"Unsupported version format: {version}")
-          existing = [k for k in (key(v['version']) for v in json.load(open(sys.argv[2]))) if k]
-          tags = []
-          if new[3] == 2 and all(new >= k for k in existing if k[3] == 2):
-              tags.append('stable')
-          if all(new >= k for k in existing):
-              tags.append('latest')
-          print(', '.join(tags))
-          PY
-          )
+          tags=$(python3 .github/scripts/sdkman_release_tags.py "$version" versions.json)
           echo "SDKMAN! tags for ${version} on ${{ matrix.platform }}: '${tags}'"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "url=${url}" >> "$GITHUB_OUTPUT"
