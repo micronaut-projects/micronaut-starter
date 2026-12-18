@@ -51,7 +51,7 @@ public class RapiDoc extends OpenApiView implements ContributingStaticResources 
 
     @Override
     public String getThirdPartyDocumentation() {
-        return "https://rapidocweb.com/api.html";
+        return "https://rapidocui.com/docs/rapidoc/reference/";
     }
 
     @Override
