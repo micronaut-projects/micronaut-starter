@@ -211,7 +211,7 @@ public class PyronautAgentSkills implements DefaultFeature, PythonSpecificFeatur
 
             from .services import MessageService, Person
 
-            message_service: Annotated[MessageService, Inject]
+            message_service: MessageService = Inject()
 
             @Get(value="/hello/{name}", produces="application/json")
             def hello(name: str) -> dict[str, str]:
@@ -224,7 +224,7 @@ public class PyronautAgentSkills implements DefaultFeature, PythonSpecificFeatur
 
             Move business logic into injected services. Use classes when the Micronaut feature requires a type, such as clients, filters, repositories, configuration properties, MCP tools, or framework interfaces.
 
-            Constructor injection is preferred for class beans. Module-level injection with `Annotated[Type, Inject]` is idiomatic for classless route modules.
+            Constructor injection is preferred for class beans. In classless route modules, inject a module attribute by assigning `Inject()`: `message_service: MessageService = Inject()`. Do not write a bare annotation such as `message_service: Annotated[MessageService, Inject]`: it declares a name that is never assigned, so linters such as ruff report it as undefined (F821) wherever it is used.
 
             ## Imports
 
