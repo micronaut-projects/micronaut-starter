@@ -75,7 +75,7 @@ class RapiDocSpec extends ApplicationContextSpec implements CommandOutputFixture
         def output = generate(ApplicationType.DEFAULT, ctx)
 
         then:
-        output["README.md"].contains("https://rapidocweb.com/api.html")
+        output["README.md"].contains("https://rapidocui.com/docs/rapidoc/reference/")
     }
 
 }
