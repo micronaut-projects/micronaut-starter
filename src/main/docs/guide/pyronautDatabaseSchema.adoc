@@ -1,0 +1,8 @@
+A Pyronaut application (build tool `pyronaut`) generated with Micronaut Data JDBC (`data-jdbc`) or R2DBC (`data-r2dbc`) and no migration feature keeps its tables across restarts:
+
+* `config/application.toml` sets `datasources.default.schema-generate`, or `r2dbc.datasources.default.schema-generate` for R2DBC, to `CREATE`, which creates missing tables and keeps existing data. `pyronaut dev` restarts the application on many source changes, and `CREATE_DROP` would discard the development data each time.
+* The test configuration sets the same key to `CREATE_DROP`, so each test run starts from a freshly created schema.
+
+A project generated with a migration feature, such as `flyway` or `liquibase`, sets neither key and leaves schema management to the migration tool.
+
+Other build tools keep `CREATE_DROP` in the application configuration.
