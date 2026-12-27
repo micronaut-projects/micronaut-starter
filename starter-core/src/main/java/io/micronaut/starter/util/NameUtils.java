@@ -33,6 +33,15 @@ public final class NameUtils {
     private static final String PROPERTY_SET_PREFIX = "set";
     private static final String PROPERTY_GET_PREFIX = "get";
 
+    /**
+     * The words that Scala doesn't accept as an identifier without backticks.
+     */
+    private static final Set<String> SCALA_KEYWORDS = Set.of(
+            "abstract", "case", "catch", "class", "def", "do", "else", "enum", "export", "extends", "false", "final",
+            "finally", "for", "given", "if", "implicit", "import", "lazy", "macro", "match", "new", "null", "object",
+            "override", "package", "private", "protected", "return", "sealed", "super", "then", "this", "throw", "trait",
+            "true", "try", "type", "val", "var", "while", "with", "yield");
+
     private static final Pattern SERVICE_ID_REGEX = Pattern.compile("[\\p{javaLowerCase}\\d-]+");
 
     private NameUtils() {
@@ -565,6 +574,19 @@ public final class NameUtils {
             }
         }
         return true;
+    }
+
+    /**
+     * Quotes the parts of a package that are keywords in Scala, but not in Java, such as {@code type}.
+     *
+     * @param packageName The name of the package
+     * @return The name to use in Scala code
+     * @since 5.3.0
+     */
+    public static String toScalaPackageName(String packageName) {
+        return Arrays.stream(packageName.split("\\."))
+                .map(part -> SCALA_KEYWORDS.contains(part) ? '`' + part + '`' : part)
+                .collect(Collectors.joining("."));
     }
 
     /**

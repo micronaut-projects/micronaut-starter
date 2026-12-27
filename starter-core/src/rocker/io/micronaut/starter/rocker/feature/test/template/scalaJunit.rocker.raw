@@ -1,9 +1,10 @@
 @import io.micronaut.starter.application.Project
+@import io.micronaut.starter.util.NameUtils
 
 @args (Project project, boolean transactional)
 
 @if (project.getPackageName() != null) {
-package @project.getPackageName()
+package @NameUtils.toScalaPackageName(project.getPackageName())
 }
 
 import io.micronaut.runtime.EmbeddedApplication

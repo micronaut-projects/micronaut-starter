@@ -1,10 +1,11 @@
 @import io.micronaut.starter.application.Project
+@import io.micronaut.starter.util.NameUtils
 @import io.micronaut.starter.feature.Features
 @import io.micronaut.starter.feature.lang.ApplicationRenderingContext
 
 @args (Project project, Features features, ApplicationRenderingContext context, boolean jul, boolean disableBanner)
 
-package @project.getPackageName()
+package @NameUtils.toScalaPackageName(project.getPackageName())
 
 @if (context.isRequired()) {
 import io.micronaut.context.{ApplicationContextBuilder, ApplicationContextConfigurer}

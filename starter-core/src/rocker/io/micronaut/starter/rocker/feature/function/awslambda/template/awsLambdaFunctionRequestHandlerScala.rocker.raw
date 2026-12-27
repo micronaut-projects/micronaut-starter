@@ -1,10 +1,11 @@
 @import io.micronaut.starter.application.Project
+@import io.micronaut.starter.util.NameUtils
 @import io.micronaut.starter.feature.Features;
 
 @args (Features features, Project project)
 
 @if (project.getPackageName() != null) {
-package @project.getPackageName()
+package @NameUtils.toScalaPackageName(project.getPackageName())
 }
 
 @if (features.contains("aws-lambda-scheduled-event")) {

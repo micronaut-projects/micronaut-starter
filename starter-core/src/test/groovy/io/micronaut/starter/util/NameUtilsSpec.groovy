@@ -19,4 +19,16 @@ class NameUtilsSpec extends Specification {
         ex = thrown(IllegalArgumentException)
         ex.message == '"" is not a valid app name'
     }
+
+    void "the package #packageName is #scalaPackageName in Scala"(String packageName, String scalaPackageName) {
+        expect:
+        NameUtils.toScalaPackageName(packageName) == scalaPackageName
+
+        where:
+        packageName              || scalaPackageName
+        "example"                || "example"
+        "com.example.micronaut"  || "com.example.micronaut"
+        "com.example.match"      || "com.example.`match`"
+        "type.objects.object.io" || "`type`.objects.`object`.io"
+    }
 }
