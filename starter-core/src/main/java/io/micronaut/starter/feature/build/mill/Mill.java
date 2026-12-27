@@ -81,6 +81,11 @@ public class Mill implements BuildFeature {
 
     @Override
     public boolean shouldApply(ApplicationType applicationType, Options options, Set<Feature> selectedFeatures) {
-        return options.getBuildTool() == BuildTool.MILL;
+        return supports(options.getBuildTool());
+    }
+
+    @Override
+    public boolean supports(BuildTool buildTool) {
+        return buildTool == BuildTool.MILL;
     }
 }

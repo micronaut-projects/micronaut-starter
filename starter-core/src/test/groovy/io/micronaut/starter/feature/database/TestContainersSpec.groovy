@@ -99,7 +99,7 @@ class TestContainersSpec extends ApplicationContextSpec {
                 .render()
 
         then:
-        template.contains('testImplementation("org.testcontainers:neo4j")')
+        template.contains('testImplementation("org.testcontainers:testcontainers-neo4j")')
         template.contains('testImplementation("org.testcontainers:testcontainers")')
     }
 

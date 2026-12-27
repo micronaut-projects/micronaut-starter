@@ -23,6 +23,7 @@ import io.micronaut.starter.fixture.CommandOutputFixture
 import io.micronaut.starter.options.BuildTool
 import io.micronaut.starter.options.Language
 import io.micronaut.starter.options.Options
+import io.micronaut.starter.options.TestFramework
 
 /**
  * Generates an application with each feature for Scala, and for each language with Mill. A feature that doesn't support
@@ -80,5 +81,17 @@ class NewBuildToolFeatureSupportSpec extends ApplicationContextSpec implements C
             }
         }
         problems
+    }
+
+    void "the hidden feature #feature is rejected for another build tool"(String feature) {
+        when:
+        generate(ApplicationType.DEFAULT, new Options(Language.JAVA, TestFramework.JUNIT, BuildTool.GRADLE), [feature])
+
+        then:
+        IllegalArgumentException e = thrown()
+        e.message.contains("Feature $feature does not support build tool gradle.")
+
+        where:
+        feature << ["sbt", "mill"]
     }
 }

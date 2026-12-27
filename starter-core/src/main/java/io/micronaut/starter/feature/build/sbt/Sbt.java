@@ -89,6 +89,11 @@ public class Sbt implements BuildFeature {
 
     @Override
     public boolean shouldApply(ApplicationType applicationType, Options options, Set<Feature> selectedFeatures) {
-        return options.getBuildTool() == BuildTool.SBT;
+        return supports(options.getBuildTool());
+    }
+
+    @Override
+    public boolean supports(BuildTool buildTool) {
+        return buildTool == BuildTool.SBT;
     }
 }
