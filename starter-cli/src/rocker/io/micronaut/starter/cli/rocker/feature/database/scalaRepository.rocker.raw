@@ -31,4 +31,4 @@ import io.micronaut.data.repository.CrudRepository
 } else {
 @@Repository
 }
-trait @project.getClassName()Repository extends CrudRepository[@project.getClassName(), @idType]
+trait @project.getClassName()Repository extends CrudRepository[@project.getClassName(), @NameUtils.toScalaPackageName(idType)]

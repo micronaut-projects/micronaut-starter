@@ -33,7 +33,7 @@ import jakarta.inject.Singleton;
 public class Neo4jBolt extends EaseTestingFeature implements ContributingTestContainerArtifactId {
 
     public static final String NAME = "neo4j-bolt";
-    private static final String TEST_CONTAINERS_ARTIFACT_ID_NEO4J = "neo4j";
+    private static final String TEST_CONTAINERS_ARTIFACT_ID_NEO4J = "testcontainers-neo4j";
 
     private static final Dependency DEPENDENCY_NEO4J = MicronautDependencyUtils.neo4j()
             .artifactId("micronaut-neo4j-bolt")

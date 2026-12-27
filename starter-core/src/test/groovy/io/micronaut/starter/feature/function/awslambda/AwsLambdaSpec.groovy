@@ -462,6 +462,23 @@ tasks.named<io.micronaut.gradle.docker.NativeImageDockerfile>("dockerfileNative"
         language << supportedLanguages(BuildTool.MAVEN)
     }
 
+    void 'the archive that #buildTool deploys does not have the proxy test library'(BuildTool buildTool) {
+        when:
+        String template = new BuildBuilder(beanContext, buildTool)
+                .language(Language.SCALA)
+                .features([AwsLambda.FEATURE_NAME_AWS_LAMBDA])
+                .render()
+        BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, Language.SCALA, template)
+
+        then:
+        verifier.hasDependency("io.micronaut.aws", "micronaut-function-aws-api-proxy", Scope.COMPILE)
+        verifier.hasDependency("io.micronaut.aws", "micronaut-function-aws-api-proxy-test", Scope.TEST)
+        !verifier.hasDependency("io.micronaut.aws", "micronaut-function-aws-api-proxy-test", Scope.COMPILE)
+
+        where:
+        buildTool << [BuildTool.SBT, BuildTool.MILL]
+    }
+
     void '#applicationType app with gradle and feature aws-lambda and graalvm applies aws-lambda-custom-runtime for language=#language'(
             ApplicationType applicationType,
             Language language

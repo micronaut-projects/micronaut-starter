@@ -48,7 +48,7 @@ class Neo4jBoltSpec extends ApplicationContextSpec  implements CommandOutputFixt
         BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, template)
 
         then:
-        verifier.hasDependency("org.testcontainers","neo4j", Scope.TEST) == !BuildToolUtils.hasMicronautPlugin(buildTool)
+        verifier.hasDependency("org.testcontainers", "testcontainers-neo4j", Scope.TEST) == !BuildToolUtils.hasMicronautPlugin(buildTool)
         verifier.hasDependency("io.micronaut.neo4j", "micronaut-neo4j-bolt", Scope.COMPILE)
         !verifier.hasDependency("org.neo4j.test", "neo4j-harness", Scope.TEST_RUNTIME)
 
@@ -64,7 +64,7 @@ class Neo4jBoltSpec extends ApplicationContextSpec  implements CommandOutputFixt
         BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, template)
 
         then:
-        verifier.hasDependency("org.testcontainers","neo4j", Scope.TEST)
+        verifier.hasDependency("org.testcontainers", "testcontainers-neo4j", Scope.TEST)
 
         where:
         buildTool << BuildTool.values()
@@ -78,7 +78,7 @@ class Neo4jBoltSpec extends ApplicationContextSpec  implements CommandOutputFixt
         BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, template)
 
         then:
-        !verifier.hasDependency("org.testcontainers","neo4j", Scope.TEST)
+        !verifier.hasDependency("org.testcontainers", "testcontainers-neo4j", Scope.TEST)
         !verifier.hasDependency("org.testcontainers","testcontainers", Scope.TEST)
         verifier.hasBuildPlugin("io.micronaut.test-resources")
 
@@ -94,7 +94,7 @@ class Neo4jBoltSpec extends ApplicationContextSpec  implements CommandOutputFixt
         BuildTestVerifier verifier = BuildTestUtil.verifier(BuildTool.MAVEN, template)
 
         then:
-        !verifier.hasDependency("org.testcontainers","neo4j", Scope.TEST)
+        !verifier.hasDependency("org.testcontainers", "testcontainers-neo4j", Scope.TEST)
         !verifier.hasDependency("org.testcontainers","testcontainers", Scope.TEST)
         verifier.hasDependency("io.micronaut.testresources","micronaut-test-resources-client")
     }

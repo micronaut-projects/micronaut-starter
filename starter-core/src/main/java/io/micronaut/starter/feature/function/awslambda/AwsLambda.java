@@ -121,6 +121,11 @@ public class AwsLambda implements FunctionFeature, DefaultFeature, AwsCloudFeatu
             .compile()
             .build();
 
+    private static final Dependency DEPENDENCY_MICRONAUT_FUNCTION_AWS_API_PROXY_TEST_SCOPE = MicronautDependencyUtils.awsDependency()
+            .artifactId("micronaut-function-aws-api-proxy-test")
+            .test()
+            .build();
+
     private final ShadePlugin shadePlugin;
     private final AwsLambdaCustomRuntime customRuntime;
     private final CpuArchitecture defaultCpuArchitecture;
@@ -254,7 +259,9 @@ public class AwsLambda implements FunctionFeature, DefaultFeature, AwsCloudFeatu
         }
         if (BuildToolUtils.listsRuntimeDependencies(generatorContext.getBuildTool()) && generatorContext.getApplicationType() == DEFAULT) {
             generatorContext.addDependency(DEPENDENCY_MICRONAUT_FUNCTION_AWS_API_PROXY);
-            generatorContext.addDependency(DEPENDENCY_MICRONAUT_FUNCTION_AWS_API_PROXY_TEST);
+            generatorContext.addDependency(generatorContext.getBuildTool() == BuildTool.MAVEN ?
+                    DEPENDENCY_MICRONAUT_FUNCTION_AWS_API_PROXY_TEST :
+                    DEPENDENCY_MICRONAUT_FUNCTION_AWS_API_PROXY_TEST_SCOPE);
         }
         if (generatorContext.getBuildTool() == BuildTool.MAVEN && generatorContext.hasFeature(GraalVM.class)) {
             generatorContext.addDependency(AwsLambdaCustomRuntime.DEPENDENCY_AWS_FUNCTION_AWS_CUSTOM_RUNTIME);
