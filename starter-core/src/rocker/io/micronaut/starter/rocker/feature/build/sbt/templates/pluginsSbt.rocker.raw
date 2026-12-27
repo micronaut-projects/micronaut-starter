@@ -1,0 +1,8 @@
+@import io.micronaut.starter.build.sbt.SbtBuild
+@import io.micronaut.starter.build.sbt.SbtPlugin
+
+@args (SbtBuild sbtBuild)
+
+@for (SbtPlugin plugin : sbtBuild.plugins()) {
+@plugin.toSnippet()
+}

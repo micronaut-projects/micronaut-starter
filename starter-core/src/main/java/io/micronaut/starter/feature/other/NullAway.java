@@ -20,7 +20,10 @@ import io.micronaut.starter.application.ApplicationType;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.feature.FeatureContext;
 import io.micronaut.starter.feature.JvmFeature;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
+import io.micronaut.starter.feature.ScalaUnsupportedFeature;
 import io.micronaut.starter.options.BuildTool;
+import io.micronaut.starter.options.Language;
 import jakarta.annotation.Nullable;
 import jakarta.inject.Singleton;
 
@@ -29,7 +32,7 @@ import static io.micronaut.starter.feature.Category.VALIDATION;
 
 @Requires(property = "micronaut.starter.feature.nullaway.enabled", value = TRUE, defaultValue = TRUE)
 @Singleton
-public class NullAway implements JvmFeature {
+public class NullAway implements ScalaUnsupportedFeature, RequiresBuildToolPlugin, JvmFeature {
 
     public static final String NAME = "nullaway";
     private final Jspecify jspecify;
@@ -98,5 +101,15 @@ public class NullAway implements JvmFeature {
         return Dependency.builder()
                 .groupId("com.google.errorprone")
                 .lookupArtifactId("error_prone_core");
+    }
+
+    @Override
+    public boolean supports(BuildTool buildTool) {
+        return JvmFeature.super.supports(buildTool) && RequiresBuildToolPlugin.super.supports(buildTool);
+    }
+
+    @Override
+    public boolean supports(Language language) {
+        return JvmFeature.super.supports(language) && ScalaUnsupportedFeature.super.supports(language);
     }
 }

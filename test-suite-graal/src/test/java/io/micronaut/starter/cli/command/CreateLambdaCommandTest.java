@@ -77,7 +77,9 @@ class CreateLambdaCommandTest {
                                         )
                                 )
                         )
-                ).filter(options -> LanguageUtils.supportedLanguages(options.buildTool).contains(options.language));
+                ).filter(options -> LanguageUtils.supportedLanguages(options.buildTool).contains(options.language))
+                // Scala applications only support JUnit
+                .filter(options -> options.language != Language.SCALA || options.testFramework == TestFramework.JUNIT);
     }
 
     /**

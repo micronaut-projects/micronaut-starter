@@ -7,6 +7,7 @@ import io.micronaut.starter.options.Language;
 import io.micronaut.starter.options.TestFramework;
 import io.micronaut.starter.test.ApplicationTypeCombinations;
 import io.micronaut.starter.test.CommandSpec;
+import io.micronaut.starter.test.BuildToolCombinations
 import spock.lang.Unroll;
 
 import java.util.List;
@@ -31,6 +32,6 @@ class GoogleLoggingFunctionalSpec extends CommandSpec {
         output.contains("BUILD SUCCESS")
 
         where:
-        buildTool << BuildToolUtils.JVM_BUILD_TOOLS
+        buildTool << BuildToolCombinations.buildTools
     }
 }

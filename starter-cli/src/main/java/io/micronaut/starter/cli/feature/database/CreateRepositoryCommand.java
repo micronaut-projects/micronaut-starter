@@ -42,9 +42,11 @@ import java.util.Objects;
 import io.micronaut.starter.cli.rocker.feature.database.groovyRepository;
 import io.micronaut.starter.cli.rocker.feature.database.javaRepository;
 import io.micronaut.starter.cli.rocker.feature.database.kotlinRepository;
+import io.micronaut.starter.cli.rocker.feature.database.scalaRepository;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 import static io.micronaut.starter.options.Language.PYTHON;
 
 @Command(name = "create-repository", description = "Creates a repository")
@@ -119,6 +121,8 @@ public class CreateRepositoryCommand extends CodeGenCommand {
             renderResult = templateRenderer.render(new RockerTemplate("src/main/groovy/{packagePath}/{className}Repository.groovy", groovyRepository.template(project, idTypeImport, idType, jdbcRepository, dialect)), overwrite);
         } else if (config.getSourceLanguage() == KOTLIN) {
             renderResult = templateRenderer.render(new RockerTemplate("src/main/kotlin/{packagePath}/{className}Repository.kt", kotlinRepository.template(project, idTypeImport, idType, jdbcRepository, dialect)), overwrite);
+        } else if (config.getSourceLanguage() == SCALA) {
+            renderResult = templateRenderer.render(new RockerTemplate("src/main/scala/{packagePath}/{className}Repository.scala", scalaRepository.template(project, idType, jdbcRepository, dialect)), overwrite);
         } else if (config.getSourceLanguage() == PYTHON) {
             renderResult = templateRenderer.render(PythonTemplates.repository(project, jdbcRepository, dialect), overwrite);
         }

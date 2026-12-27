@@ -39,7 +39,7 @@ class KafkaStreamsSpec extends ApplicationContextSpec implements CommandOutputFi
         factory.contains("builder.stream(\"streams-plaintext-input\")")
 
         where:
-        language << LanguageUtils.JVM_LANGUAGES
+        language << LanguageUtils.JVM_LANGUAGES - Language.SCALA
     }
 
     void "test kafka-streams features"() {

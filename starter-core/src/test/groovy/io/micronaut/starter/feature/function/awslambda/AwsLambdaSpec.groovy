@@ -207,7 +207,7 @@ class AwsLambdaSpec extends ApplicationContextSpec implements CommandOutputFixtu
         verifier.hasDependency('io.micronaut.aws', 'micronaut-function-aws')
 
         where:
-        [language, buildTool] << [GraalVMFeatureValidator.supportedLanguages(), BuildTool.values()].combinations().findAll { it -> supportedLanguages(it[1]).contains(it[0]) }
+        [language, buildTool] << [GraalVMFeatureValidator.supportedLanguages(), BuildTool.values().findAll { BuildToolUtils.hasMicronautPlugin(it) }].combinations().findAll { it -> supportedLanguages(it[1]).contains(it[0]) }
     }
 
     void 'function with gradle, with features aws-lambda and graalvm for language=#language'() {

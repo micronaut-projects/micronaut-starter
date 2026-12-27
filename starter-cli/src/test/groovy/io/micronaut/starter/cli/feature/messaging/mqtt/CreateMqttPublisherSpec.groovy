@@ -32,11 +32,22 @@ class CreateMqttPublisherSpec extends CommandSpec implements CommandFixture {
         then:
         exitCode == 0
         output.exists()
-        language == Language.PYTHON ? output.text.contains("from micronaut.mqtt.annotation.${version} import MqttPublisher".toString()) : output.text.contains("import io.micronaut.mqtt.${version}.annotation.MqttPublisher".toString())
+        output.text.contains(expectedImport(language, version))
         1 * consoleOutput.out({ it.contains("Rendered MQTT publisher") })
 
         where:
         [language, version] << [Language.values(), ["v3", "v5"]].combinations()
     }
 
+
+    private static String expectedImport(Language language, String version) {
+        switch (language) {
+            case Language.PYTHON:
+                return "from micronaut.mqtt.annotation.${version} import MqttPublisher"
+            case Language.SCALA:
+                return "import io.micronaut.mqtt.annotation.${version}.MqttPublisher"
+            default:
+                return "import io.micronaut.mqtt.${version}.annotation.MqttPublisher"
+        }
+    }
 }

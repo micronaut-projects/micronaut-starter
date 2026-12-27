@@ -19,6 +19,7 @@ import io.micronaut.starter.rocker.feature.build.maven.templates.pom
 import io.micronaut.starter.fixture.ContextFixture
 import io.micronaut.starter.fixture.ProjectFixture
 import io.micronaut.starter.options.*
+import io.micronaut.starter.util.LanguageUtils
 
 class BuildBuilder implements ProjectFixture, ContextFixture {
 
@@ -83,7 +84,7 @@ class BuildBuilder implements ProjectFixture, ContextFixture {
      */
     Object build(boolean render = true) {
         List<String> featureNames = this.features ?: []
-        Language language = this.language ?: (buildTool == BuildTool.PYRONAUT ? Language.PYTHON : Language.DEFAULT_OPTION)
+        Language language = this.language ?: LanguageUtils.supportedLanguages(buildTool).first()
         TestFramework testFramework = this.testFramework ?: language.defaults.test
         ApplicationType type = this.applicationType ?: ApplicationType.DEFAULT
         Project project = getProject()
@@ -103,7 +104,7 @@ class BuildBuilder implements ProjectFixture, ContextFixture {
                 return pom.template(type, project, features, build, JvmArgumentsFeature.getJvmArguments(features.getFeatures())).render().toString()
             }
             return build
-        } else if (buildTool == BuildTool.PYRONAUT) {
+        } else if (buildTool in [BuildTool.PYRONAUT, BuildTool.SBT, BuildTool.MILL]) {
             GeneratorContext ctx = createGeneratorContextAndApplyFeatures(options, features, project, type)
             if (render) {
                 ByteArrayOutputStream output = new ByteArrayOutputStream()

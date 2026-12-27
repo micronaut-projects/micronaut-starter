@@ -40,6 +40,7 @@ import io.micronaut.starter.feature.function.awslambda.AwsLambda;
 import io.micronaut.starter.feature.graalvm.GraalVM;
 import io.micronaut.starter.feature.httpclient.HttpClientFeature;
 import io.micronaut.starter.feature.httpclient.HttpClientJdk;
+import io.micronaut.starter.rocker.feature.awslambdacustomruntime.templates.functionLambdaRuntimeScala;
 import io.micronaut.starter.template.RockerWritable;
 import jakarta.inject.Inject;
 import jakarta.inject.Provider;
@@ -159,7 +160,8 @@ public class AwsLambdaCustomRuntime implements FunctionFeature, ApplicationFeatu
         generatorContext.addTemplate("functionLambdaRuntime", functionLambdaRuntime,
                 functionLambdaRuntimeJava.template(generatorContext.getFeatures(), project),
                 functionLambdaRuntimeKotlin.template(generatorContext.getFeatures(), project),
-                functionLambdaRuntimeGroovy.template(generatorContext.getFeatures(), project));
+                functionLambdaRuntimeGroovy.template(generatorContext.getFeatures(), project),
+                functionLambdaRuntimeScala.template(generatorContext.getFeatures(), project));
     }
 
     @Override

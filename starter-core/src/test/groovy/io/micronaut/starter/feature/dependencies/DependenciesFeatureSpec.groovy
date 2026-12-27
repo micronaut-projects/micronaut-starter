@@ -36,7 +36,7 @@ class DependenciesFeatureSpec extends ApplicationContextSpec implements CommandO
         template.contains('testRuntimeOnly("org.seleniumhq.selenium:selenium-support:3.141.59")')
 
         where:
-        language << LanguageUtils.JVM_LANGUAGES
+        language << LanguageUtils.JVM_LANGUAGES - Language.SCALA
     }
 
     @Unroll

@@ -40,7 +40,7 @@ Add the following GitHub secrets:
         workflow
 
         where:
-        buildTool << BuildToolUtils.JVM_BUILD_TOOLS
+        buildTool << BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasMicronautPlugin(it) }
     }
 
     void 'test docker image is configured in #buildFileName'(BuildTool buildTool) {

@@ -1,0 +1,46 @@
+@import io.micronaut.starter.application.Project
+@import io.micronaut.starter.build.Repository
+@import io.micronaut.starter.build.sbt.SbtBuild
+@import io.micronaut.starter.build.sbt.SbtDependency
+@import io.micronaut.starter.feature.Features
+
+@args (Project project, Features features, SbtBuild sbtBuild)
+
+val micronautVersion = "@sbtBuild.micronautVersion()"
+val micronautScalaVersion = "@sbtBuild.micronautScalaVersion()"
+
+// The Micronaut compiler plugin reads the annotation processors from the compile classpath
+val AnnotationProcessor = config("annotationProcessor").hide
+
+lazy val root = (project in file("."))
+  .configs(AnnotationProcessor)
+  .settings(
+    name := "@project.getName()",
+    organization := "@project.getPackageName()",
+    version := "0.1",
+    scalaVersion := "@sbtBuild.scalaVersion()",
+    scalacOptions += "-release:@features.getTargetJdk()",
+
+@for (Repository repository : sbtBuild.repositories()) {
+    resolvers += "@repository.getId()" at "@repository.getUrl()",
+}
+    libraryDependencies ++= Seq(
+      ("io.micronaut.platform" % "micronaut-platform" % micronautVersion).pomOnly(),
+@for (SbtDependency dependency : sbtBuild.dependencies()) {
+      @dependency.toSnippet(),
+}
+      "com.github.sbt.junit" % "jupiter-interface" % JupiterKeys.jupiterVersion.value % Test
+    ),
+    addCompilerPlugin(("io.micronaut.scala" % "micronaut-inject-scala" % micronautScalaVersion).cross(CrossVersion.full)),
+    Compile / managedClasspath ++= Classpaths.managedJars(AnnotationProcessor, classpathTypes.value, update.value, fileConverter.value),
+    Test / managedClasspath ++= Classpaths.managedJars(AnnotationProcessor, classpathTypes.value, update.value, fileConverter.value),
+
+@if (features.mainClass().isPresent()) {
+    Compile / mainClass := Some("@features.mainClass().get()"),
+}
+    run / fork := true,
+    Test / fork := true,
+    // Without this, sbt loses the results when a thread that is interrupted logs: https://github.com/sbt/sbt/issues/10225
+    Test / testPersistentWorker := true,
+@sbtBuild.renderPluginSettings()
+  )

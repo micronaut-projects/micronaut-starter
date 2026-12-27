@@ -1,0 +1,28 @@
+@import io.micronaut.starter.application.Project
+
+@args (Project project)
+
+package @project.getPackageName()
+
+import io.micronaut.configuration.picocli.PicocliRunner
+import io.micronaut.context.ApplicationContext
+import io.micronaut.context.env.Environment
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+import java.io.{ByteArrayOutputStream, PrintStream}
+
+class @project.getClassName()CommandTest:
+
+  @@Test
+  def testWithCommandLineOption(): Unit =
+    val baos = ByteArrayOutputStream()
+    System.setOut(PrintStream(baos))
+
+    val ctx = ApplicationContext.run(Environment.CLI, Environment.TEST)
+    try
+      PicocliRunner.run(classOf[@project.getClassName()Command], ctx, "-v")
+
+      // @project.getName()
+      assertTrue(baos.toString.contains("Hi!"))
+    finally ctx.close()

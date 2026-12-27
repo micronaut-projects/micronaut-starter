@@ -27,6 +27,7 @@ import io.micronaut.starter.cli.feature.PythonTemplates;
 import io.micronaut.starter.cli.rocker.feature.messaging.mqtt.template.producer.groovyProducer;
 import io.micronaut.starter.cli.rocker.feature.messaging.mqtt.template.producer.javaProducer;
 import io.micronaut.starter.cli.rocker.feature.messaging.mqtt.template.producer.kotlinProducer;
+import io.micronaut.starter.cli.rocker.feature.messaging.mqtt.template.producer.scalaProducer;
 import io.micronaut.starter.io.ConsoleOutput;
 import io.micronaut.starter.io.OutputHandler;
 import io.micronaut.starter.template.RenderResult;
@@ -42,6 +43,7 @@ import java.io.IOException;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 import static io.micronaut.starter.options.Language.PYTHON;
 
 @Command(name = "create-mqtt-publisher", description = "Creates a publisher class for MQTT")
@@ -91,6 +93,8 @@ public class CreateMqttPublisher extends CodeGenCommand {
             rockerModel = groovyProducer.template(project, version);
         } else if (config.getSourceLanguage() == KOTLIN) {
             rockerModel = kotlinProducer.template(project, version);
+        } else if (config.getSourceLanguage() == SCALA) {
+            rockerModel = scalaProducer.template(project, version);
         } else if (config.getSourceLanguage() == PYTHON) {
             renderResult = templateRenderer.render(PythonTemplates.mqttPublisher(project, version), overwrite);
         }

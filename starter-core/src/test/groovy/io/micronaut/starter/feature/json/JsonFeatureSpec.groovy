@@ -42,7 +42,7 @@ class JsonFeatureSpec extends ApplicationContextSpec implements CommandOutputFix
         !verifier.hasDependency("micronaut-runtime")
 
         where:
-        buildTool << BuildToolUtils.JVM_BUILD_TOOLS
+        buildTool << BuildToolUtils.JVM_BUILD_TOOLS - BuildTool.SBT
     }
 
     @Unroll

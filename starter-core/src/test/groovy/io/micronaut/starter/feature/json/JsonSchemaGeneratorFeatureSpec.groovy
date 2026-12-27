@@ -67,7 +67,7 @@ class JsonSchemaGeneratorFeatureSpec extends ApplicationContextSpec implements C
         verifier.hasBuildPlugin("io.micronaut.jsonschema")
 
         where:
-        [buildTool, language] << [BuildTool.valuesGradle(), Language.values().toList()].combinations().findAll {
+        [buildTool, language] << [BuildTool.valuesGradle(), Language.values().toList() - Language.SCALA].combinations().findAll {
             supportedLanguages(it[0]).contains(it[1])
         }
     }

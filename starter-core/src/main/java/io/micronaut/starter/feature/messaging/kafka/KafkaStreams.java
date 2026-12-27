@@ -22,6 +22,7 @@ import io.micronaut.starter.application.Project;
 import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.feature.FeatureContext;
+import io.micronaut.starter.feature.ScalaUnsupportedFeature;
 import io.micronaut.starter.feature.database.TestContainers;
 import io.micronaut.starter.feature.messaging.MessagingFeature;
 import io.micronaut.starter.feature.messaging.SharedTestResourceFeature;
@@ -37,7 +38,7 @@ import jakarta.inject.Singleton;
 
 @Requires(property = "micronaut.starter.feature.kafka.streams.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class KafkaStreams extends EaseTestingFeature implements MessagingFeature, SharedTestResourceFeature {
+public class KafkaStreams extends EaseTestingFeature implements ScalaUnsupportedFeature, MessagingFeature, SharedTestResourceFeature {
 
     private final Kafka kafka;
 

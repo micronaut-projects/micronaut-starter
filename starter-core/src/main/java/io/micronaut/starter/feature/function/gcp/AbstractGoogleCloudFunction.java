@@ -19,12 +19,14 @@ import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
 import io.micronaut.starter.feature.FeatureContext;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
+import io.micronaut.starter.feature.ScalaUnsupportedFeature;
 import io.micronaut.starter.feature.function.AbstractFunctionFeature;
 import io.micronaut.starter.feature.json.JacksonDatabindFeature;
 import io.micronaut.starter.feature.other.ShadePlugin;
 import io.micronaut.starter.options.Language;
 
-public abstract class AbstractGoogleCloudFunction extends AbstractFunctionFeature implements GcpCloudFeature, GcpMicronautRuntimeFeature {
+public abstract class AbstractGoogleCloudFunction extends AbstractFunctionFeature implements ScalaUnsupportedFeature, RequiresBuildToolPlugin, GcpCloudFeature, GcpMicronautRuntimeFeature {
     public static final Dependency.Builder GCP_FUNCTIONS_FRAMEWORK_API = Dependency.builder()
             .groupId("com.google.cloud.functions")
             .artifactId("functions-framework-api");

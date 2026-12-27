@@ -16,6 +16,7 @@
 package io.micronaut.starter.options;
 
 import com.fizzed.rocker.RockerModel;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultTestRockerModelProvider implements TestRockerModelProvider {
     private final RockerModel spock;
@@ -23,17 +24,38 @@ public class DefaultTestRockerModelProvider implements TestRockerModelProvider {
     private final RockerModel groovyJunit;
     private final RockerModel kotlinJunit;
     private final RockerModel kotest;
+    @Nullable
+    private final RockerModel scalaJunit;
 
     public DefaultTestRockerModelProvider(RockerModel spock,
                                           RockerModel javaJunit,
                                           RockerModel groovyJunit,
                                           RockerModel kotlinJunit,
                                           RockerModel kotest) {
+        this(spock, javaJunit, groovyJunit, kotlinJunit, kotest, null);
+    }
+
+    /**
+     * @param spock The test for Spock
+     * @param javaJunit The test for JUnit and Java
+     * @param groovyJunit The test for JUnit and Groovy
+     * @param kotlinJunit The test for JUnit and Kotlin
+     * @param kotest The test for Kotest
+     * @param scalaJunit The test for JUnit and Scala, or {@code null} if there is none
+     * @since 5.3.0
+     */
+    public DefaultTestRockerModelProvider(RockerModel spock,
+                                          RockerModel javaJunit,
+                                          RockerModel groovyJunit,
+                                          RockerModel kotlinJunit,
+                                          RockerModel kotest,
+                                          @Nullable RockerModel scalaJunit) {
         this.spock = spock;
         this.javaJunit = javaJunit;
         this.groovyJunit = groovyJunit;
         this.kotlinJunit = kotlinJunit;
         this.kotest = kotest;
+        this.scalaJunit = scalaJunit;
     }
 
     @Override
@@ -59,5 +81,10 @@ public class DefaultTestRockerModelProvider implements TestRockerModelProvider {
     @Override
     public RockerModel kotlinJunit() {
         return kotlinJunit;
+    }
+
+    @Override
+    public RockerModel scalaJunit() {
+        return scalaJunit != null ? scalaJunit : TestRockerModelProvider.super.scalaJunit();
     }
 }

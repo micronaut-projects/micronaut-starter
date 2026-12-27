@@ -26,6 +26,7 @@ import io.micronaut.starter.cli.command.CodeGenCommand;
 import io.micronaut.starter.cli.rocker.feature.messaging.nats.template.listener.groovyListener;
 import io.micronaut.starter.cli.rocker.feature.messaging.nats.template.listener.javaListener;
 import io.micronaut.starter.cli.rocker.feature.messaging.nats.template.listener.kotlinListener;
+import io.micronaut.starter.cli.rocker.feature.messaging.nats.template.listener.scalaListener;
 import io.micronaut.starter.io.ConsoleOutput;
 import io.micronaut.starter.io.OutputHandler;
 import io.micronaut.starter.template.RenderResult;
@@ -39,6 +40,7 @@ import java.io.IOException;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 
 @Command(name = "create-nats-listener", description = "Creates a listener class for Nats.io")
 @Prototype
@@ -79,6 +81,8 @@ public class CreateNatsListener extends CodeGenCommand {
             rockerModel = groovyListener.template(project);
         } else if (config.getSourceLanguage() == KOTLIN) {
             rockerModel = kotlinListener.template(project);
+        } else if (config.getSourceLanguage() == SCALA) {
+            rockerModel = scalaListener.template(project);
         }
         renderResult = templateRenderer.render(new RockerTemplate(path, rockerModel), overwrite);
 

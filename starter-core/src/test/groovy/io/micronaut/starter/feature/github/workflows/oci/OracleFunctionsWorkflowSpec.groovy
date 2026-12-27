@@ -69,7 +69,7 @@ class OracleFunctionsWorkflowSpec extends BeanContextSpec implements CommandOutp
         workflow.contains("OCI_REGION: ${OracleFunctionsGraalWorkflow.WORKFLOW_DEFAULT_REGION}")
 
         where:
-        buildTool << BuildToolUtils.JVM_BUILD_TOOLS
+        buildTool << BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasMicronautPlugin(it) }
     }
 
     void 'test http function pom.xml configuration for #feature'(String feature) {

@@ -5,11 +5,10 @@ import io.micronaut.starter.feature.config.Yaml
 import io.micronaut.starter.feature.other.SwaggerUI
 import io.micronaut.starter.feature.security.Security
 import io.micronaut.starter.options.BuildTool
-import io.micronaut.starter.options.BuildToolUtils
 import io.micronaut.starter.options.Language
 import io.micronaut.starter.test.BuildToolTest
+import io.micronaut.starter.test.LanguageBuildCombinations
 import io.micronaut.starter.test.CommandSpec
-import io.micronaut.starter.util.LanguageUtils
 import spock.lang.IgnoreIf
 
 import java.nio.file.Files
@@ -95,7 +94,7 @@ class SwaggerUIFunctionalSpec extends CommandSpec {
         [buildTool, feature, language] << [
                 BuildTool.valuesGradle().toList(),
                 [SwaggerUI.NAME],
-                LanguageUtils.JVM_LANGUAGES
+                LanguageBuildCombinations.LANGUAGES
         ].combinations()
     }
 
@@ -158,7 +157,7 @@ class SwaggerUIFunctionalSpec extends CommandSpec {
         [buildTool, feature, language, securityFeature] << [
                 BuildTool.valuesGradle().toList(),
                 [SwaggerUI.NAME],
-                LanguageUtils.JVM_LANGUAGES,
+                LanguageBuildCombinations.LANGUAGES,
                 [Security.NAME]
         ].combinations()
     }

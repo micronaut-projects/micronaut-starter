@@ -1,0 +1,33 @@
+@import io.micronaut.starter.application.Project
+
+@args (Project project, boolean transactional)
+
+@if (project.getPackageName() != null) {
+package @project.getPackageName()
+}
+
+import io.micronaut.http.HttpStatus
+import io.micronaut.http.client.HttpClient
+import io.micronaut.http.client.annotation.Client
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest
+import jakarta.inject.Inject
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+import scala.compiletime.uninitialized
+
+@if(transactional) {
+@@MicronautTest
+} else {
+@@MicronautTest(transactional = false)
+}
+class @project.getClassName()ControllerTest:
+
+  @@Inject
+  @@Client("/")
+  var client: HttpClient = uninitialized
+
+  @@Test
+  def testIndex(): Unit =
+    val response = client.toBlocking.exchange[AnyRef]("/@project.getPropertyName()")
+    assertEquals(HttpStatus.OK, response.status)

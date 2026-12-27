@@ -26,6 +26,8 @@ import io.micronaut.starter.build.gradle.GradleDsl;
 import java.util.Optional;
 import io.micronaut.starter.build.maven.MavenPlugin;
 import io.micronaut.starter.build.BuildPlugin;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
+import io.micronaut.starter.feature.ScalaUnsupportedFeature;
 import io.micronaut.starter.feature.build.Kapt;
 import io.micronaut.starter.options.BuildTool;
 import io.micronaut.starter.feature.server.MicronautServerDependent;
@@ -39,7 +41,7 @@ import jakarta.inject.Singleton;
 
 @Requires(property = "micronaut.starter.feature.views.jte.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class JTE implements ViewFeature, MicronautServerDependent {
+public class JTE implements ScalaUnsupportedFeature, RequiresBuildToolPlugin, ViewFeature, MicronautServerDependent {
 
     public static final String ARTIFACT_ID_MICRONAUT_VIEWS_JTE = "micronaut-views-jte";
 

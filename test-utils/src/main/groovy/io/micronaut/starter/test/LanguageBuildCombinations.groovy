@@ -25,6 +25,11 @@ import java.util.function.Function
 
 @AutoFinal
 class LanguageBuildCombinations {
+    /**
+     * Scala is left out to keep the number of builds down: {@code NewBuildToolsSpec} covers it.
+     */
+    static final List<Language> LANGUAGES = LanguageUtils.JVM_LANGUAGES - Language.SCALA
+
     static final Function<List, Boolean> IS_KOTLIN_MAVEN = l -> {
         l[0] == Language.KOTLIN && l[1] == BuildTool.MAVEN
     }
@@ -40,8 +45,8 @@ class LanguageBuildCombinations {
     @Memoized
     static List<List> combinations(List<String> features = null) {
         (features
-                ? [LanguageUtils.JVM_LANGUAGES, BuildToolCombinations.buildTools, features].combinations()
-                : [LanguageUtils.JVM_LANGUAGES, BuildToolCombinations.buildTools].combinations()).findAll {
+                ? [LANGUAGES, BuildToolCombinations.buildTools, features].combinations()
+                : [LANGUAGES, BuildToolCombinations.buildTools].combinations()).findAll {
             !IS_KOTLIN_MAVEN.apply(it) && !IS_PYRONAUT.apply(it)
         }
     }
@@ -55,7 +60,7 @@ class LanguageBuildCombinations {
     @Memoized
     static List<List> gradleCombinations(List<String> features = null) {
         (features
-                ? [LanguageUtils.JVM_LANGUAGES, BuildTool.valuesGradle(), features].combinations()
-                : [LanguageUtils.JVM_LANGUAGES, BuildTool.valuesGradle()].combinations())
+                ? [LANGUAGES, BuildTool.valuesGradle(), features].combinations()
+                : [LANGUAGES, BuildTool.valuesGradle()].combinations())
     }
 }

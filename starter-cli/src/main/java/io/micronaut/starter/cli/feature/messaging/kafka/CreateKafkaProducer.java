@@ -25,6 +25,7 @@ import io.micronaut.starter.cli.command.CodeGenCommand;
 import io.micronaut.starter.cli.rocker.feature.messaging.kafka.template.producer.groovyProducer;
 import io.micronaut.starter.cli.rocker.feature.messaging.kafka.template.producer.javaProducer;
 import io.micronaut.starter.cli.rocker.feature.messaging.kafka.template.producer.kotlinProducer;
+import io.micronaut.starter.cli.rocker.feature.messaging.kafka.template.producer.scalaProducer;
 import io.micronaut.starter.template.RenderResult;
 import io.micronaut.starter.template.RockerTemplate;
 import io.micronaut.starter.template.TemplateRenderer;
@@ -34,6 +35,7 @@ import picocli.CommandLine.Parameters;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 
 @Command(name = "create-kafka-producer", description = "Creates a producer interface for Kafka")
 @Prototype
@@ -68,6 +70,8 @@ public class CreateKafkaProducer extends CodeGenCommand {
             rockerModel = groovyProducer.template(project);
         } else if (config.getSourceLanguage() == KOTLIN) {
             rockerModel = kotlinProducer.template(project);
+        } else if (config.getSourceLanguage() == SCALA) {
+            rockerModel = scalaProducer.template(project);
         }
         renderResult = templateRenderer.render(new RockerTemplate(path, rockerModel), overwrite);
 

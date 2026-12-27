@@ -56,7 +56,7 @@ jte {
         semanticVersionOptional.isPresent()
 
         where:
-        language << LanguageUtils.JVM_LANGUAGES
+        language << LanguageUtils.JVM_LANGUAGES - Language.SCALA
     }
 
     @Unroll

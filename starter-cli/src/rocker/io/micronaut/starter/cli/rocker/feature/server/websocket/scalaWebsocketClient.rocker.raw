@@ -1,0 +1,28 @@
+@import io.micronaut.starter.application.Project
+
+@args (
+Project project
+)
+
+@if (project.getPackageName() != null) {
+package @project.getPackageName()
+}
+
+import io.micronaut.websocket.WebSocketSession
+import io.micronaut.websocket.annotation.{ClientWebSocket, OnMessage, OnOpen}
+
+import scala.compiletime.uninitialized
+
+@@ClientWebSocket("/@project.getPropertyName()/{topic}/")
+abstract class @project.getClassName()Client extends AutoCloseable:
+
+  private var currentSession: WebSocketSession = uninitialized
+
+  @@OnOpen
+  def onOpen(session: WebSocketSession): Unit =
+    currentSession = session
+
+  @@OnMessage
+  def onMessage(message: String): Unit = ()
+
+  def session: WebSocketSession = currentSession

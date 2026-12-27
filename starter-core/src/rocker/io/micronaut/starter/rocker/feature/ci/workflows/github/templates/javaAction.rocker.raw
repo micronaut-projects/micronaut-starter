@@ -49,4 +49,11 @@ jobs:
         name: Build Artifacts
         path: |
           **/build/reports
+} else if (buildTool.equals(BuildTool.SBT)) {
+        cache: sbt
+    - name: Build with sbt
+      run: ./sbt test assembly
+} else if (buildTool.equals(BuildTool.MILL)) {
+    - name: Build with Mill
+      run: ./mill test + assembly
 }

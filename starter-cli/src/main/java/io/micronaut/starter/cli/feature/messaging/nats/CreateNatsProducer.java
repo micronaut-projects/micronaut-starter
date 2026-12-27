@@ -26,6 +26,7 @@ import io.micronaut.starter.cli.command.CodeGenCommand;
 import io.micronaut.starter.cli.rocker.feature.messaging.nats.template.producer.groovyProducer;
 import io.micronaut.starter.cli.rocker.feature.messaging.nats.template.producer.javaProducer;
 import io.micronaut.starter.cli.rocker.feature.messaging.nats.template.producer.kotlinProducer;
+import io.micronaut.starter.cli.rocker.feature.messaging.nats.template.producer.scalaProducer;
 import io.micronaut.starter.io.ConsoleOutput;
 import io.micronaut.starter.io.OutputHandler;
 import io.micronaut.starter.template.RenderResult;
@@ -39,6 +40,7 @@ import java.io.IOException;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 
 @Command(name = "create-nats-producer", description = "Creates a producer interface for Nats.io")
 @Prototype
@@ -79,6 +81,8 @@ public class CreateNatsProducer extends CodeGenCommand {
             rockerModel = groovyProducer.template(project);
         } else if (config.getSourceLanguage() == KOTLIN) {
             rockerModel = kotlinProducer.template(project);
+        } else if (config.getSourceLanguage() == SCALA) {
+            rockerModel = scalaProducer.template(project);
         }
         renderResult = templateRenderer.render(new RockerTemplate(path, rockerModel), overwrite);
 

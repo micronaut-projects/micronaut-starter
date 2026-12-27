@@ -29,6 +29,7 @@ import io.micronaut.starter.feature.Category;
 import io.micronaut.starter.feature.DefaultFeature;
 import io.micronaut.starter.feature.Feature;
 import io.micronaut.starter.feature.FeatureContext;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
 import io.micronaut.starter.feature.discovery.DiscoveryCore;
 import io.micronaut.starter.rocker.feature.grpc.template.proto;
 import io.micronaut.starter.options.Options;
@@ -41,7 +42,7 @@ import java.util.Set;
 
 @Requires(property = "micronaut.starter.feature.grpc.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class Grpc implements DefaultFeature {
+public class Grpc implements RequiresBuildToolPlugin, DefaultFeature {
     private static final Dependency DEPENDENCY_JAVAX_ANNOTATION_API = Dependency.builder()
             .groupId("javax.annotation")
             .artifactId("javax.annotation-api")

@@ -1,0 +1,10 @@
+@args ()
+assembly / assemblyJarName := s"${name.value}-${version.value}-all.jar",
+assembly / assemblyMergeStrategy := {
+  val defaultStrategy = (assembly / assemblyMergeStrategy).value
+  path =>
+    defaultStrategy(path) match {
+      case MergeStrategy.deduplicate => MergeStrategy.first
+      case strategy                  => strategy
+    }
+}

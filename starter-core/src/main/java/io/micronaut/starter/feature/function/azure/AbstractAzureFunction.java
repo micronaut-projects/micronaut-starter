@@ -27,6 +27,8 @@ import io.micronaut.starter.build.gradle.GradleDsl;
 import io.micronaut.starter.build.gradle.GradlePlugin;
 import io.micronaut.starter.build.maven.MavenPlugin;
 import io.micronaut.starter.feature.CodeContributingFeature;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
+import io.micronaut.starter.feature.ScalaUnsupportedFeature;
 import io.micronaut.starter.feature.function.AbstractFunctionFeature;
 import io.micronaut.starter.rocker.feature.function.azure.template.azureFunctionMavenPlugin;
 import io.micronaut.starter.rocker.feature.function.azure.template.azurefunctions;
@@ -51,7 +53,7 @@ import java.util.Optional;
  * @author graemerocher
  * @since 1.0.0
  */
-public abstract class AbstractAzureFunction extends AbstractFunctionFeature implements AzureCloudFeature, AzureMicronautRuntimeFeature {
+public abstract class AbstractAzureFunction extends AbstractFunctionFeature implements ScalaUnsupportedFeature, RequiresBuildToolPlugin, AzureCloudFeature, AzureMicronautRuntimeFeature {
 
     public static final String GROUP_ID_COM_MICROSOFT_AZURE_FUNCTIONS = "com.microsoft.azure.functions";
     public static final String ARTIFACT_ID_AZURE_FUNCTIONS_JAVA_LIBRARY = "azure-functions-java-library";

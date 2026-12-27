@@ -25,6 +25,7 @@ import io.micronaut.starter.cli.command.CodeGenCommand;
 import io.micronaut.starter.feature.picocli.lang.groovy.PicocliGroovyApplication;
 import io.micronaut.starter.feature.picocli.lang.java.PicocliJavaApplication;
 import io.micronaut.starter.feature.picocli.lang.kotlin.PicocliKotlinApplication;
+import io.micronaut.starter.feature.picocli.lang.scala.PicocliScalaApplication;
 import io.micronaut.starter.feature.picocli.test.junit.PicocliJunit;
 import io.micronaut.starter.feature.picocli.test.kotest.PicocliKoTest;
 import io.micronaut.starter.feature.picocli.test.spock.PicocliSpock;
@@ -35,6 +36,7 @@ import io.micronaut.starter.options.TestRockerModelProvider;
 import io.micronaut.starter.template.RenderResult;
 import io.micronaut.starter.template.RockerTemplate;
 import io.micronaut.starter.template.TemplateRenderer;
+import jakarta.inject.Inject;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Parameters;
 
@@ -43,6 +45,7 @@ import static io.micronaut.starter.feature.picocli.test.PicocliTestFeature.PATH;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 
 @Command(name = "create-command", description = "Creates a CLI command")
 @Prototype
@@ -58,11 +61,46 @@ public class CreateCommandCommand extends CodeGenCommand {
     protected final PicocliJunit junit;
     protected final PicocliSpock spock;
     protected final PicocliKoTest koTest;
+    protected final PicocliScalaApplication scalaApplication;
 
+    /**
+     * @param config The configuration of the project
+     * @param javaApplication The template for Java
+     * @param groovyApplication The template for Groovy
+     * @param kotlinApplication The template for Kotlin
+     * @param junit The tests for JUnit
+     * @param spock The tests for Spock
+     * @param koTest The tests for Kotest
+     * @deprecated Use the constructor that also takes the template for Scala
+     */
+    @Deprecated(since = "5.3.0", forRemoval = true)
     public CreateCommandCommand(@Parameter CodeGenConfig config,
                                 PicocliJavaApplication javaApplication,
                                 PicocliGroovyApplication groovyApplication,
                                 PicocliKotlinApplication kotlinApplication,
+                                PicocliJunit junit,
+                                PicocliSpock spock,
+                                PicocliKoTest koTest) {
+        this(config, javaApplication, groovyApplication, kotlinApplication, new PicocliScalaApplication(), junit, spock, koTest);
+    }
+
+    /**
+     * @param config The configuration of the project
+     * @param javaApplication The template for Java
+     * @param groovyApplication The template for Groovy
+     * @param kotlinApplication The template for Kotlin
+     * @param scalaApplication The template for Scala
+     * @param junit The tests for JUnit
+     * @param spock The tests for Spock
+     * @param koTest The tests for Kotest
+     * @since 5.3.0
+     */
+    @Inject
+    public CreateCommandCommand(@Parameter CodeGenConfig config,
+                                PicocliJavaApplication javaApplication,
+                                PicocliGroovyApplication groovyApplication,
+                                PicocliKotlinApplication kotlinApplication,
+                                PicocliScalaApplication scalaApplication,
                                 PicocliJunit junit,
                                 PicocliSpock spock,
                                 PicocliKoTest koTest) {
@@ -73,6 +111,7 @@ public class CreateCommandCommand extends CodeGenCommand {
         this.koTest = koTest;
         this.groovyApplication = groovyApplication;
         this.kotlinApplication = kotlinApplication;
+        this.scalaApplication = scalaApplication;
     }
 
     @Override
@@ -93,6 +132,8 @@ public class CreateCommandCommand extends CodeGenCommand {
             renderResult = templateRenderer.render(groovyApplication.getTemplate(project), overwrite);
         } else if (config.getSourceLanguage() == KOTLIN) {
             renderResult = templateRenderer.render(kotlinApplication.getTemplate(project), overwrite);
+        } else if (config.getSourceLanguage() == SCALA) {
+            renderResult = templateRenderer.render(scalaApplication.getTemplate(project), overwrite);
         }
 
         if (renderResult != null) {
@@ -159,6 +200,11 @@ public class CreateCommandCommand extends CodeGenCommand {
         @Override
         public RockerModel kotlinJunit() {
             return junitRockerModelProvider.kotlinJunit();
+        }
+
+        @Override
+        public RockerModel scalaJunit() {
+            return junitRockerModelProvider.scalaJunit();
         }
     }
 }

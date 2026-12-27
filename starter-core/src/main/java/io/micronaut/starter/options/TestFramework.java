@@ -100,7 +100,7 @@ public enum TestFramework {
             case PYTEST:
                 return Collections.singletonList(Language.PYTHON);
             case JUNIT:
-                return Arrays.asList(Language.JAVA, Language.KOTLIN, Language.GROOVY);
+                return Arrays.asList(Language.JAVA, Language.KOTLIN, Language.GROOVY, Language.SCALA);
             default:
                 throw new RuntimeException("No list of supported languages have been defined for " + this.getName());
         }

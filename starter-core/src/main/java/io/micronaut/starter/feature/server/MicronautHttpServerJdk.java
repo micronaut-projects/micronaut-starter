@@ -19,7 +19,7 @@ import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
 import io.micronaut.starter.feature.JvmFeature;
-import io.micronaut.starter.options.BuildTool;
+import io.micronaut.starter.options.BuildToolUtils;
 import jakarta.inject.Singleton;
 
 @Singleton
@@ -57,7 +57,7 @@ public class MicronautHttpServerJdk extends AbstractMicronautServerFeature imple
 
     @Override
     public void doApply(GeneratorContext generatorContext) {
-        if (generatorContext.getBuildTool() == BuildTool.MAVEN) {
+        if (BuildToolUtils.listsRuntimeDependencies(generatorContext.getBuildTool())) {
             generatorContext.addDependency(DEPENDENCY_MICRONAUT_HTTP_SERVER_JDK);
         }
     }

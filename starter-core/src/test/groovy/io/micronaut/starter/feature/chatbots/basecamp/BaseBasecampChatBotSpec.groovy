@@ -44,6 +44,6 @@ abstract class BaseBasecampChatBotSpec extends BaseChatBotSpec {
         output.containsKey("src/test/resources/mockBasecampAboutCommand.json")
 
         where:
-        [language, applicationType] << [LanguageUtils.JVM_LANGUAGES, supportedApplicationTypes].combinations()
+        [language, applicationType] << [LanguageUtils.JVM_LANGUAGES - Language.SCALA, supportedApplicationTypes].combinations()
     }
 }

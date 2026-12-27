@@ -23,6 +23,7 @@ import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
 import io.micronaut.starter.feature.DefaultFeature;
 import io.micronaut.starter.feature.Feature;
+import io.micronaut.starter.options.Language;
 import io.micronaut.starter.options.Options;
 
 import jakarta.inject.Singleton;
@@ -59,11 +60,14 @@ public class Picocli implements DefaultFeature {
 
     @Override
     public void apply(GeneratorContext generatorContext) {
-        generatorContext.addDependency(Dependency.builder()
-                .groupId("info.picocli")
-                .artifactId("picocli-codegen")
-                .versionProperty("picocli.version")
-                .annotationProcessor());
+        if (generatorContext.getLanguage() != Language.SCALA) {
+            // An annotation processor for javac, which the Micronaut compiler plugin for Scala doesn't run
+            generatorContext.addDependency(Dependency.builder()
+                    .groupId("info.picocli")
+                    .artifactId("picocli-codegen")
+                    .versionProperty("picocli.version")
+                    .annotationProcessor());
+        }
         generatorContext.addDependency(Dependency.builder().groupId("info.picocli").artifactId("picocli").compile());
         generatorContext.addDependency(MicronautDependencyUtils.picocliDependency().artifactId("micronaut-picocli").compile());
     }

@@ -1,0 +1,70 @@
+The `--lang` and `--build` options of the commands, and the API, choose the language and the build tool of the application:
+
+|===
+|Language |Build tools |Test frameworks
+
+|Java
+|Gradle, Maven, Mill
+|JUnit. Also Spock with Gradle or Maven.
+
+|Groovy
+|Gradle, Maven, Mill
+|Spock, JUnit
+
+|Kotlin
+|Gradle, Mill
+|JUnit, Kotest
+
+|Scala
+|Gradle, sbt, Mill
+|JUnit
+
+|Python
+|Pyronaut
+|pytest
+|===
+
+A combination or a feature that the generator does not support is rejected with an error message.
+
+=== Scala
+
+A Scala application uses https://micronaut-projects.github.io/micronaut-scala/latest/guide/[Micronaut Scala], which is a Scala 3 compiler plugin. The compiler plugin only works with the Scala version it was built for, so when you upgrade Scala, change the version of the plugin too.
+
+[source,bash]
+----
+$ mn create-app example.books --lang scala --build sbt
+----
+
+=== sbt
+
+[source,bash]
+----
+$ ./sbt run       # <1>
+$ ./sbt test      # <2>
+$ ./sbt assembly  # <3>
+----
+<1> Runs the application
+<2> Runs the tests
+<3> Builds an executable JAR with the dependencies in `target/out/jvm/scala-<scala version>/<name>`
+
+The `sbt` script downloads sbt the first time, so it is all you need on Linux and macOS. On Windows, https://www.scala-sbt.org/download/[install sbt] and run `sbt`.
+
+=== Mill
+
+[source,bash]
+----
+$ ./mill run       # <1>
+$ ./mill test      # <2>
+$ ./mill assembly  # <3>
+----
+<1> Runs the application
+<2> Runs the tests
+<3> Builds the executable JAR with the dependencies `out/assembly.dest/out.jar`
+
+The `mill` and `mill.bat` scripts download Mill the first time.
+
+=== Features that need a Micronaut build plugin
+
+Micronaut has plugins for Gradle and Maven, but not for sbt and Mill. Features that depend on them are therefore not available with sbt and Mill, such as GraalVM native executables, Docker images, Micronaut AOT, Micronaut Test Resources, CRaC, gRPC, the Micronaut Control Panel and the functions for Google Cloud, Azure and Oracle Cloud. The build also doesn't validate the configuration, and doesn't restart the application when its sources change.
+
+The tests of an application with a database start it with https://testcontainers.com[Testcontainers] instead of Micronaut Test Resources.

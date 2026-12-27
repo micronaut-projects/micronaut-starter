@@ -1,9 +1,9 @@
 package io.micronaut.starter.core.test.feature.k8s
 
 import io.micronaut.starter.options.BuildTool
-import io.micronaut.starter.options.BuildToolUtils
 import io.micronaut.starter.options.Language
 import io.micronaut.starter.test.BuildToolTest
+import io.micronaut.starter.test.LanguageBuildCombinations
 import io.micronaut.starter.test.CommandSpec
 import io.micronaut.starter.util.LanguageUtils
 import org.gradle.testkit.runner.BuildResult
@@ -44,7 +44,7 @@ class KubernetesClientSpec extends CommandSpec {
         [buildTool, feature, language] << [
                 BuildTool.valuesGradle().toList(),
                 ["kubernetes-client", "kubernetes-reactor-client"],
-                LanguageUtils.JVM_LANGUAGES
+                LanguageBuildCombinations.LANGUAGES
         ].combinations()
     }
 }

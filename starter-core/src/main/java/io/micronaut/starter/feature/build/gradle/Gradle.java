@@ -17,6 +17,7 @@ package io.micronaut.starter.feature.build.gradle;
 
 import com.fizzed.rocker.RockerModel;
 import io.micronaut.context.annotation.Requires;
+import io.micronaut.starter.build.gradle.GradleDsl;
 import io.micronaut.starter.options.Language;
 import io.micronaut.starter.rocker.feature.build.gitignore;
 import org.jspecify.annotations.NonNull;
@@ -35,11 +36,13 @@ import io.micronaut.starter.feature.build.BuildFeature;
 import io.micronaut.starter.rocker.feature.build.gradle.templates.buildGradle;
 import io.micronaut.starter.rocker.feature.build.gradle.templates.genericBuildGradle;
 import io.micronaut.starter.rocker.feature.build.gradle.templates.gradleProperties;
+import io.micronaut.starter.rocker.feature.build.gradle.templates.scalaCompile;
 import io.micronaut.starter.rocker.feature.build.gradle.templates.settingsGradle;
 import io.micronaut.starter.options.BuildTool;
 import io.micronaut.starter.options.Options;
 import io.micronaut.starter.template.BinaryTemplate;
 import io.micronaut.starter.template.RockerTemplate;
+import io.micronaut.starter.template.RockerWritable;
 import io.micronaut.starter.template.Template;
 import io.micronaut.starter.template.URLTemplate;
 import jakarta.inject.Singleton;
@@ -144,8 +147,20 @@ public class Gradle implements BuildFeature {
     }
 
     protected List<GradlePlugin> extraPlugins(GeneratorContext generatorContext) {
+        if (generatorContext.getFeatures().language().isScala()) {
+            return Collections.singletonList(scalaPlugin(generatorContext));
+        }
         return (generatorContext.getFeatures().language().isGroovy() || generatorContext.getFeatures().testFramework().isSpock()) ?
                 Collections.singletonList(GROOVY_GRADLE_PLUGIN) : Collections.emptyList();
+    }
+
+    private static GradlePlugin scalaPlugin(GeneratorContext generatorContext) {
+        return GradlePlugin.builder()
+                .id("scala")
+                .extension(new RockerWritable(scalaCompile.template(
+                        generatorContext.getBuildTool().getGradleDsl().orElse(GradleDsl.GROOVY),
+                        generatorContext.getFeatures().getTargetJdk())))
+                .build();
     }
 
     protected GradleBuild createBuild(GeneratorContext generatorContext) {

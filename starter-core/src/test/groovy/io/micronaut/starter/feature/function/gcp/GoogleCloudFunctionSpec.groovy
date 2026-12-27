@@ -56,7 +56,7 @@ class GoogleCloudFunctionSpec extends BeanContextSpec  implements CommandOutputF
         }
 
         where:
-        language << LanguageUtils.JVM_LANGUAGES
+        language << LanguageUtils.JVM_LANGUAGES - Language.SCALA
     }
 
     void "google-cloud-function does not support #description"(ApplicationType applicationType, String description) {
@@ -96,7 +96,7 @@ class GoogleCloudFunctionSpec extends BeanContextSpec  implements CommandOutputF
         readme?.contains(BuildTool.GRADLE.getJarDirectory())
 
         where:
-        language << LanguageUtils.JVM_LANGUAGES
+        language << LanguageUtils.JVM_LANGUAGES - Language.SCALA
         extension = language.extension
         srcDir = language.srcDir
         testSrcDir = language.testSrcDir
@@ -193,7 +193,7 @@ class GoogleCloudFunctionSpec extends BeanContextSpec  implements CommandOutputF
         readme?.contains(BuildTool.GRADLE.getJarDirectory())
 
         where:
-        language << LanguageUtils.JVM_LANGUAGES
+        language << LanguageUtils.JVM_LANGUAGES - Language.SCALA
         extension = language.extension
         srcDir = language.srcDir
         testSrcDir = language.testSrcDir
@@ -266,7 +266,7 @@ class GoogleCloudFunctionSpec extends BeanContextSpec  implements CommandOutputF
         assert !verifier.hasDependency("io.micronaut.gcp", "micronaut-gcp-function")
 
         where:
-        [language, buildTool] << [LanguageUtils.JVM_LANGUAGES, BuildToolUtils.JVM_BUILD_TOOLS].combinations().findAll {
+        [language, buildTool] << [LanguageUtils.JVM_LANGUAGES - Language.SCALA, BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasMicronautPlugin(it) }].combinations().findAll {
             supportedLanguages(it[1]).contains(it[0])
         }
     }
@@ -292,7 +292,7 @@ class GoogleCloudFunctionSpec extends BeanContextSpec  implements CommandOutputF
         verifier.hasDependency("io.micronaut.gcp", "micronaut-gcp-function", Scope.COMPILE)
 
         where:
-        [language, buildTool] << [LanguageUtils.JVM_LANGUAGES, BuildToolUtils.JVM_BUILD_TOOLS].combinations().findAll {
+        [language, buildTool] << [LanguageUtils.JVM_LANGUAGES - Language.SCALA, BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasMicronautPlugin(it) }].combinations().findAll {
             supportedLanguages(it[1]).contains(it[0])
         }
     }

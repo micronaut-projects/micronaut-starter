@@ -37,6 +37,11 @@ class TestRockerModelProviderSpec extends Specification {
             RockerModel kotlinJunit() {
                 return null
             }
+
+            @Override
+            RockerModel scalaJunit() {
+                return null
+            }
         }
 
         when:

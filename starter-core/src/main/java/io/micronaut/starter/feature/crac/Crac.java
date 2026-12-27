@@ -25,12 +25,14 @@ import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
 import io.micronaut.starter.build.gradle.GradlePlugin;
 import io.micronaut.starter.feature.RequireEagerSingletonInitializationFeature;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
 import io.micronaut.starter.feature.database.jdbc.Hikari;
+import io.micronaut.starter.options.BuildTool;
 import jakarta.inject.Singleton;
 
 @Requires(property = "micronaut.starter.feature.crac.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class Crac implements RequireEagerSingletonInitializationFeature, JvmPackagingFeature {
+public class Crac implements RequiresBuildToolPlugin, RequireEagerSingletonInitializationFeature, JvmPackagingFeature {
 
     public static final String NAME = "crac";
 
@@ -83,5 +85,10 @@ public class Crac implements RequireEagerSingletonInitializationFeature, JvmPack
         if (generatorContext.isFeaturePresent(Hikari.class)) {
             generatorContext.getConfiguration().addNested("datasources.default.allow-pool-suspension", true);
         }
+    }
+
+    @Override
+    public boolean supports(BuildTool buildTool) {
+        return JvmPackagingFeature.super.supports(buildTool) && RequiresBuildToolPlugin.super.supports(buildTool);
     }
 }

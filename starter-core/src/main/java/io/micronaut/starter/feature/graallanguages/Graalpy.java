@@ -28,6 +28,7 @@ import io.micronaut.starter.build.gradle.GradlePluginPortal;
 import io.micronaut.starter.build.maven.MavenPlugin;
 import io.micronaut.starter.feature.Category;
 import io.micronaut.starter.feature.MinJdkFeature;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
 import io.micronaut.starter.rocker.feature.graallanguages.templates.graalPyMavenPlugin;
 import io.micronaut.starter.rocker.feature.graallanguages.templates.graalPyGradlePlugin;
 import io.micronaut.starter.options.BuildTool;
@@ -40,7 +41,7 @@ import java.util.List;
 
 @Requires(property = "micronaut.starter.feature.graalpy.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class Graalpy implements MinJdkFeature {
+public class Graalpy implements RequiresBuildToolPlugin, MinJdkFeature {
     public static final String NAME = "graalpy";
 
     private static final String GROUP_ID_GRAALVM_PYTHON = "org.graalvm.python";
@@ -133,5 +134,10 @@ public class Graalpy implements MinJdkFeature {
     @Override
     public JdkVersion minJdk() {
         return JdkVersion.JDK_25;
+    }
+
+    @Override
+    public boolean supports(BuildTool buildTool) {
+        return MinJdkFeature.super.supports(buildTool) && RequiresBuildToolPlugin.super.supports(buildTool);
     }
 }

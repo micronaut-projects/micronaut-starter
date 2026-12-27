@@ -30,6 +30,8 @@ public enum BuildTool {
     GRADLE("build/libs", "build.gradle", "-*-all.jar", "Gradle (Groovy)"),
     GRADLE_KOTLIN("build/libs", "build.gradle.kts", "-*-all.jar", "Gradle (Kotlin)"),
     MAVEN("target", "pom.xml", "-*.jar", "Maven"),
+    SBT("target/out/jvm", "build.sbt", "-*-all.jar", "sbt"),
+    MILL("out/assembly.dest", "build.mill", "", "Mill"),
     PYRONAUT("dist", "pyproject.toml", "-*.whl", "Pyronaut");
 
     public static final BuildTool DEFAULT_OPTION = BuildTool.GRADLE_KOTLIN;
@@ -52,7 +54,13 @@ public enum BuildTool {
 
     public String getShadeJarDirectoryPattern(Project project) {
         Objects.requireNonNull(project, "Project should not be null");
-        return getJarDirectory() + '/' + project.getName() + shadeJarPattern;
+        return switch (this) {
+            // sbt has a folder for each Scala version and project
+            case SBT -> getJarDirectory() + "/scala-*/" + project.getName() + '/' + project.getName() + shadeJarPattern;
+            // Mill doesn't name the archive after the project
+            case MILL -> getJarDirectory() + "/out.jar";
+            case GRADLE, GRADLE_KOTLIN, MAVEN, PYRONAUT -> getJarDirectory() + '/' + project.getName() + shadeJarPattern;
+        };
     }
 
     public String getBuildFileName() {

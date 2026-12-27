@@ -74,7 +74,7 @@ public class Knative implements Feature {
         if (!featureContext.isPresent(Management.class)) {
             featureContext.addFeature(management);
         }
-        if (!featureContext.isPresent(Jib.class)) {
+        if (!featureContext.isPresent(Jib.class) && jib.supports(featureContext.getBuildTool())) {
             featureContext.addFeature(jib);
         }
     }

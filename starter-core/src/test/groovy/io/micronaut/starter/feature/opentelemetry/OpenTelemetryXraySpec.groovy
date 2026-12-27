@@ -87,7 +87,7 @@ class OpenTelemetryXraySpec extends ApplicationContextSpec implements CommandOut
         !verifier.hasDependency('io.opentelemetry:opentelemetry-extension-aws')
 
         where:
-        language << LanguageUtils.JVM_LANGUAGES
+        language << LanguageUtils.JVM_LANGUAGES - Language.SCALA
     }
 
     void 'for grpc application type test gradle tracing-opentelemetry-xray feature for language=#language'(Language language, BuildTool buildTool) {

@@ -24,6 +24,7 @@ import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.feature.Category;
 import io.micronaut.starter.feature.CodeContributingFeature;
 import io.micronaut.starter.feature.Feature;
+import io.micronaut.starter.feature.ScalaUnsupportedFeature;
 import io.micronaut.starter.feature.aws.AwsCloudFeature;
 import io.micronaut.starter.rocker.feature.awsalexa.templates.cancelIntentHandlerGroovy;
 import io.micronaut.starter.rocker.feature.awsalexa.templates.cancelIntentHandlerGroovyJunit;
@@ -79,7 +80,7 @@ import jakarta.inject.Singleton;
 
 @Requires(property = "micronaut.starter.feature.aws.alexa.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class AwsAlexa implements Feature, AwsCloudFeature, CodeContributingFeature {
+public class AwsAlexa implements ScalaUnsupportedFeature, Feature, AwsCloudFeature, CodeContributingFeature {
     public static final String NAME = "aws-alexa";
 
     @Override

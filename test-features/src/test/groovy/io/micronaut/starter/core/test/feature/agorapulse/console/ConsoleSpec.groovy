@@ -5,6 +5,7 @@ import io.micronaut.starter.options.BuildTool
 import io.micronaut.starter.options.Language
 import io.micronaut.starter.options.TestFramework
 import io.micronaut.starter.test.CommandSpec
+import io.micronaut.starter.test.LanguageBuildCombinations
 import io.micronaut.starter.test.LanguageBuildTestFrameworkCombinations
 import io.micronaut.starter.test.TestFrameworkCombinations
 import io.micronaut.starter.util.LanguageUtils
@@ -50,7 +51,7 @@ class ConsoleSpec extends CommandSpec {
 
         where:
         [language, buildTool, testFramework] << [
-                LanguageUtils.JVM_LANGUAGES,
+                LanguageBuildCombinations.LANGUAGES,
                 BuildTool.valuesGradle().toList(),
                 TestFrameworkCombinations.values()
         ].combinations().findAll {

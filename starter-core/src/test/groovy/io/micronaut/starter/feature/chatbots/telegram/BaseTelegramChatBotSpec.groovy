@@ -46,6 +46,6 @@ abstract class BaseTelegramChatBotSpec extends BaseChatBotSpec {
         output.containsKey("src/test/resources/mockAboutCommand.json")
 
         where:
-        [language, applicationType] << [LanguageUtils.JVM_LANGUAGES, supportedApplicationTypes].combinations()
+        [language, applicationType] << [LanguageUtils.JVM_LANGUAGES - Language.SCALA, supportedApplicationTypes].combinations()
     }
 }

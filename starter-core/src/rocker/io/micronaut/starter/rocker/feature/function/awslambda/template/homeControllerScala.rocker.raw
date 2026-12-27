@@ -1,0 +1,18 @@
+@import io.micronaut.starter.application.Project
+
+@args (
+Project project
+)
+
+@if (project.getPackageName() != null) {
+package @project.getPackageName()
+}
+
+import io.micronaut.http.annotation.{Controller, Get}
+
+@@Controller
+class HomeController:
+
+  @@Get
+  def index(): java.util.Map[String, String] =
+    java.util.Map.of("message", "Hello World")

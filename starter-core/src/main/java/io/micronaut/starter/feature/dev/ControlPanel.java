@@ -24,6 +24,7 @@ import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
 import io.micronaut.starter.feature.Category;
 import io.micronaut.starter.feature.Feature;
 import io.micronaut.starter.feature.FeatureContext;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
 import io.micronaut.starter.feature.config.ApplicationConfiguration;
 import io.micronaut.starter.feature.other.Management;
 import jakarta.inject.Singleton;
@@ -36,7 +37,7 @@ import jakarta.inject.Singleton;
  */
 @Requires(property = "micronaut.starter.feature.control.panel.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class ControlPanel implements Feature {
+public class ControlPanel implements RequiresBuildToolPlugin, Feature {
 
     public static final String NAME = "control-panel";
 

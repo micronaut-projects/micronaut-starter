@@ -25,6 +25,11 @@ out/
 .settings
 .classpath
 .factorypath
+@if (features.contains("scala") || features.contains("mill")) {
+.bsp/
+.metals/
+.bloop/
+}
 @if (features.contains("views-react")) {
 src/js/node_modules
 }

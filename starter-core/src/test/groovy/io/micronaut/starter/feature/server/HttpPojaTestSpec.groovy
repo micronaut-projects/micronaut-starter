@@ -8,6 +8,8 @@ import io.micronaut.starter.fixture.CommandOutputFixture
 import io.micronaut.starter.options.BuildTool
 import io.micronaut.starter.options.Language
 import io.micronaut.starter.util.LanguageUtils
+import io.micronaut.starter.options.BuildToolUtils
+import io.micronaut.starter.build.dependencies.Scope
 
 class HttpPojaTestSpec extends BeanContextSpec implements CommandOutputFixture {
 
@@ -30,7 +32,9 @@ class HttpPojaTestSpec extends BeanContextSpec implements CommandOutputFixture {
         BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, language, template)
 
         then:
-        template.contains("runtime(\"http_poja\")") || template.contains("<micronaut.runtime>http_poja</micronaut.runtime>")
+        BuildToolUtils.hasMicronautPlugin(buildTool)
+                ? template.contains("runtime(\"http_poja\")") || template.contains("<micronaut.runtime>http_poja</micronaut.runtime>")
+                : verifier.hasDependency("io.micronaut.servlet", "micronaut-http-poja-apache", Scope.COMPILE)
 
         and: "Contains required dependencies"
         buildTool != BuildTool.MAVEN

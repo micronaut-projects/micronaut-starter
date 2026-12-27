@@ -1,0 +1,19 @@
+@import io.micronaut.starter.build.Repository
+@import io.micronaut.starter.rocker.feature.build.mill.templates.millRepositories
+@import java.util.List
+
+@args (List<Repository> repositories, String targetJdk)
+
+trait MicronautModule extends GroovyMavenModule {
+  def micronautVersion: String
+@millRepositories.template(repositories)
+
+  def bomMvnDeps = Seq(mvn"io.micronaut.platform:micronaut-platform:$micronautVersion")
+
+  def groovyCompileTargetBytecode = Some("@targetJdk")
+
+  trait MicronautTests extends GroovyMavenTests {
+    // The tests of an application share its ports and resources
+    def testParallelism = false
+  }
+}

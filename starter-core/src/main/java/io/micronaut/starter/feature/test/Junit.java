@@ -22,7 +22,7 @@ import io.micronaut.core.util.StringUtils;
 import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
-import io.micronaut.starter.options.BuildTool;
+import io.micronaut.starter.options.BuildToolUtils;
 import io.micronaut.starter.options.TestFramework;
 
 import io.micronaut.starter.template.PropertiesTemplate;
@@ -74,8 +74,8 @@ public class Junit implements JvmTestFeature {
 
     @Override
     public void doApply(GeneratorContext generatorContext) {
-        // Only for Maven, these dependencies are applied by the Micronaut Gradle Plugin
-        if (generatorContext.getBuildTool() == BuildTool.MAVEN) {
+        // The Micronaut Gradle Plugin applies these dependencies
+        if (BuildToolUtils.listsRuntimeDependencies(generatorContext.getBuildTool())) {
             generatorContext.addDependency(DEPENDENCY_JUNIT_JUPITER_API);
             generatorContext.addDependency(DEPENDENCY_JUNIT_JUPITER_ENGINE);
             generatorContext.addDependency(DEPENDENCY_MICRONAUT_TEST_JUNIT5);

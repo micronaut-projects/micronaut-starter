@@ -1,0 +1,40 @@
+@import io.micronaut.starter.application.Project
+@import io.micronaut.starter.feature.Features
+@import io.micronaut.starter.feature.lang.ApplicationRenderingContext
+
+@args (Project project, Features features, ApplicationRenderingContext context, boolean jul, boolean disableBanner)
+
+package @project.getPackageName()
+
+@if (context.isRequired()) {
+import io.micronaut.context.{ApplicationContextBuilder, ApplicationContextConfigurer}
+import io.micronaut.context.annotation.ContextConfigurer
+}
+import io.micronaut.runtime.Micronaut
+@if (features.contains("openapi")) {
+import io.swagger.v3.oas.annotations.OpenAPIDefinition
+import io.swagger.v3.oas.annotations.info.Info
+}
+@if(jul) {
+import org.slf4j.bridge.SLF4JBridgeHandler
+}
+
+@with? (maybeContextConfig = context.getContextConfigurer()) { @maybeContextConfig
+}
+@if (features.contains("openapi")) {
+@@OpenAPIDefinition(info = new Info(title = "@project.getName()", version = "0.0"))
+}
+object Application:
+
+  def main(args: Array[String]): Unit =
+@if(jul) {
+    SLF4JBridgeHandler.removeHandlersForRootLogger()
+    SLF4JBridgeHandler.install()
+}
+@if(disableBanner) {
+    Micronaut.build(args*)
+      .banner(false)
+      .start()
+} else {
+    Micronaut.run(Application.getClass, args*)
+}

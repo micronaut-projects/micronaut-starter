@@ -81,6 +81,7 @@ public final class MicronautDependencyUtils {
     public static final String GROUP_ID_MICRONAUT_ELASTICSEARCH = "io.micronaut.elasticsearch";
     public static final String GROUP_ID_IO_MICRONAUT_CONTROLPANEL = "io.micronaut.controlpanel";
     public static final String GROUP_ID_MICRONAUT_FLYWAY = "io.micronaut.flyway";
+    public static final String GROUP_ID_MICRONAUT_SCALA = "io.micronaut.scala";
     public static final String GROUP_ID_MICRONAUT_SPRING = "io.micronaut.spring";
     public static final String GROUP_ID_MICRONAUT_VIEWS = "io.micronaut.views";
     public static final String GROUP_ID_MICRONAUT_MCP = "io.micronaut.mcp";
@@ -191,6 +192,10 @@ public final class MicronautDependencyUtils {
         return micronautDependency(GROUP_ID_MICRONAUT_GROOVY);
     }
 
+    public static Dependency.@NonNull Builder scalaDependency() {
+        return micronautDependency(GROUP_ID_MICRONAUT_SCALA);
+    }
+
     private static Dependency.@NonNull Builder micronautDependency(@NonNull String groupId) {
         return Dependency.builder()
                 .groupId(groupId);
@@ -293,7 +298,7 @@ public final class MicronautDependencyUtils {
                                                          @NonNull String propertyName,
                                                          boolean requiresPriority) {
         return switch (buildTool) {
-            case GRADLE, GRADLE_KOTLIN -> Dependency.builder()
+            case GRADLE, GRADLE_KOTLIN, SBT, MILL -> Dependency.builder()
                     .groupId(groupId)
                     .artifactId(artifactId)
                     .annotationProcessor();
@@ -318,7 +323,7 @@ public final class MicronautDependencyUtils {
                                                          @NonNull String propertyName,
                                                          boolean requiresPriority) {
         return switch (buildTool) {
-            case GRADLE, GRADLE_KOTLIN -> Dependency.builder()
+            case GRADLE, GRADLE_KOTLIN, SBT, MILL -> Dependency.builder()
                     .groupId(groupId)
                     .artifactId(artifactId)
                     .testAnnotationProcessor();

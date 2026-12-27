@@ -194,6 +194,10 @@ graalvmNative {
     binaries {
         all {
             buildArgs.add("-H:+SharedArenaSupport")
+@if (features.language().isScala()) {
+            // The converters that Micronaut finds at build time hold objects of the Scala library
+            buildArgs.add("--initialize-at-build-time=io.micronaut.scala,scala")
+}
 @if (features.contains("oracle-function") && !features.contains("oracle-function-http")) {
             buildArgs.addAll(
                          "-H:+StaticExecutableWithDynamicLibC",

@@ -27,6 +27,7 @@ import io.micronaut.starter.rocker.feature.test.template.groovyJunit;
 import io.micronaut.starter.rocker.feature.test.template.javaJunit;
 import io.micronaut.starter.rocker.feature.test.template.koTest;
 import io.micronaut.starter.rocker.feature.test.template.kotlinJunit;
+import io.micronaut.starter.rocker.feature.test.template.scalaJunit;
 import io.micronaut.starter.rocker.feature.test.template.spock;
 import io.micronaut.starter.io.ConsoleOutput;
 import io.micronaut.starter.io.OutputHandler;
@@ -75,7 +76,8 @@ public class CreateTestCommand extends CodeGenCommand {
                 javaJunit.template(project, true),
                 groovyJunit.template(project, true),
                 kotlinJunit.template(project, true),
-                koTest.template(project, true));
+                koTest.template(project, true),
+                scalaJunit.template(project, true));
 
         RockerModel rockerModel = provider.findModel(config.getSourceLanguage(), config.getTestFramework());
         String testPath = config.getTestFramework().getSourcePath(path, config.getSourceLanguage());

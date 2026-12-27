@@ -36,8 +36,13 @@ public abstract class EaseTestingFeature implements Feature  {
 
     @Override
     public void processSelectedFeatures(FeatureContext featureContext) {
-        if (!featureContext.isPresent(TestContainers.class) && testResources != null) {
+        if (featureContext.isPresent(TestContainers.class) || testResources == null) {
+            return;
+        }
+        if (testResources.supports(featureContext.getBuildTool())) {
             featureContext.addFeature(testResources);
+        } else if (testContainers != null) {
+            featureContext.addFeature(testContainers);
         }
     }
 }

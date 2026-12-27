@@ -17,16 +17,20 @@ package io.micronaut.starter.feature.other;
 
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.starter.feature.JvmPackagingFeature;
+import io.micronaut.starter.options.BuildTool;
 import io.micronaut.starter.options.BuildToolUtils;
 import org.jspecify.annotations.NonNull;
 import io.micronaut.core.util.StringUtils;
 import io.micronaut.starter.application.ApplicationType;
 import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.gradle.GradlePlugin;
+import io.micronaut.starter.build.sbt.SbtPlugin;
 import io.micronaut.starter.feature.DefaultFeature;
 import io.micronaut.starter.feature.Feature;
 import io.micronaut.starter.feature.build.BuildPluginFeature;
 import io.micronaut.starter.options.Options;
+import io.micronaut.starter.rocker.feature.build.sbt.templates.sbtAssembly;
+import io.micronaut.starter.template.RockerWritable;
 import jakarta.inject.Singleton;
 
 import java.util.Set;
@@ -44,7 +48,7 @@ public class ShadePlugin implements DefaultFeature, BuildPluginFeature, JvmPacka
             Options options,
             Set<Feature> selectedFeatures) {
         // maybe should not apply if JIB is selected
-        return BuildToolUtils.isGradle(options);
+        return BuildToolUtils.isGradle(options) || options.getBuildTool() == BuildTool.SBT;
     }
 
     @NonNull
@@ -82,6 +86,9 @@ public class ShadePlugin implements DefaultFeature, BuildPluginFeature, JvmPacka
                     .lookupArtifactId("com.gradleup.shadow.gradle.plugin");
 
             generatorContext.addBuildPlugin(builder.build());
+        } else if (generatorContext.getBuildTool() == BuildTool.SBT) {
+            generatorContext.addHelpLink("sbt-assembly", "https://github.com/sbt/sbt-assembly");
+            generatorContext.addBuildPlugin(SbtPlugin.of("com.eed3si9n", "sbt-assembly", new RockerWritable(sbtAssembly.template())));
         }
     }
 }

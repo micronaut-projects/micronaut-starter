@@ -24,7 +24,7 @@ import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
 import io.micronaut.starter.feature.FeatureContext;
 import io.micronaut.starter.feature.config.NestedConfiguration;
-import io.micronaut.starter.options.BuildTool;
+import io.micronaut.starter.options.BuildToolUtils;
 import jakarta.inject.Singleton;
 
 import java.util.Arrays;
@@ -92,7 +92,7 @@ public class DataAzureCosmosFeature implements DataDocumentFeature {
     }
 
     protected List<Dependency> getDependencies(GeneratorContext generatorContext) {
-        return (generatorContext.getBuildTool() == BuildTool.MAVEN) ?
+        return BuildToolUtils.listsRuntimeDependencies(generatorContext.getBuildTool()) ?
                 Arrays.asList(
                         DataDocumentFeature.dataDocumentProcessorDependency(generatorContext.getBuildTool()),
                         DEPENDENCY_MICRONAUT_DATA_AZURE_COSMOS_DATA,

@@ -73,7 +73,7 @@ class AwsAlexaSpec extends ApplicationContextSpec implements CommandOutputFixtur
         template.contains('implementation("io.micronaut.aws:micronaut-function-aws-alexa")')
 
         where:
-        language << LanguageUtils.JVM_LANGUAGES
+        language << LanguageUtils.JVM_LANGUAGES - Language.SCALA
     }
 
     @Unroll
@@ -105,7 +105,7 @@ class AwsAlexaSpec extends ApplicationContextSpec implements CommandOutputFixtur
         template.contains('implementation("io.micronaut.aws:micronaut-aws-alexa-httpserver")')
 
         where:
-        language << LanguageUtils.JVM_LANGUAGES
+        language << LanguageUtils.JVM_LANGUAGES - Language.SCALA
     }
 
     @Unroll
@@ -142,10 +142,10 @@ class AwsAlexaSpec extends ApplicationContextSpec implements CommandOutputFixtur
         output.containsKey("$srcDir/example/micronaut/StopIntentHandler.$extension".toString())
 
         where:
-        language << LanguageUtils.JVM_LANGUAGES
-        extension << LanguageUtils.JVM_LANGUAGES*.extension
-        srcDir << LanguageUtils.JVM_LANGUAGES*.srcDir
-        testSrcDir << LanguageUtils.JVM_LANGUAGES*.testSrcDir
+        language << LanguageUtils.JVM_LANGUAGES - Language.SCALA
+        extension << (LanguageUtils.JVM_LANGUAGES - Language.SCALA)*.extension
+        srcDir << (LanguageUtils.JVM_LANGUAGES - Language.SCALA)*.srcDir
+        testSrcDir << (LanguageUtils.JVM_LANGUAGES - Language.SCALA)*.testSrcDir
     }
 
     @Unroll
@@ -201,10 +201,10 @@ class AwsAlexaSpec extends ApplicationContextSpec implements CommandOutputFixtur
         output.containsKey("$srcDir/example/micronaut/StopIntentHandler.$extension".toString())
 
         where:
-        language << LanguageUtils.JVM_LANGUAGES
-        extension << LanguageUtils.JVM_LANGUAGES*.extension
-        srcDir << LanguageUtils.JVM_LANGUAGES*.srcDir
-        testSrcDir << LanguageUtils.JVM_LANGUAGES*.testSrcDir
+        language << LanguageUtils.JVM_LANGUAGES - Language.SCALA
+        extension << (LanguageUtils.JVM_LANGUAGES - Language.SCALA)*.extension
+        srcDir << (LanguageUtils.JVM_LANGUAGES - Language.SCALA)*.srcDir
+        testSrcDir << (LanguageUtils.JVM_LANGUAGES - Language.SCALA)*.testSrcDir
     }
 
     @Unroll

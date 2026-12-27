@@ -68,6 +68,8 @@ class CreateChatBotBuilderCommandTest {
                                 )
                         )
                 ).filter(options -> LanguageUtils.supportedLanguages(options.buildTool).contains(options.language))
+                // There is no chat bot for Scala yet
+                .filter(options -> options.language != Language.SCALA)
                 .filter(options -> options.applicationType != CreateChatBotBuilderCommand.ChatBotDeployment.AZURE);
     }
 

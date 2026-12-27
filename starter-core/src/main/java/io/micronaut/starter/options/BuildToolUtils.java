@@ -15,15 +15,41 @@
  */
 package io.micronaut.starter.options;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 
 public final class BuildToolUtils {
-    public static final List<BuildTool> JVM_BUILD_TOOLS = List.of(BuildTool.GRADLE_KOTLIN, BuildTool.GRADLE, BuildTool.MAVEN);
+    public static final List<BuildTool> JVM_BUILD_TOOLS = List.of(BuildTool.GRADLE_KOTLIN, BuildTool.GRADLE, BuildTool.MAVEN, BuildTool.SBT, BuildTool.MILL);
 
     private BuildToolUtils() {
     }
 
     public static boolean isGradle(Options options) {
         return BuildTool.valuesGradle().contains(options.getBuildTool());
+    }
+
+    /**
+     * Micronaut has plugins for Gradle, Maven and Pyronaut, which among other things build native images, start test
+     * resources and optimize the application ahead of time. There are none for sbt and Mill.
+     *
+     * @param buildTool The build tool, or {@code null} if it is not known yet
+     * @return Whether there is a Micronaut plugin for the build tool
+     * @since 5.3.0
+     */
+    public static boolean hasMicronautPlugin(@Nullable BuildTool buildTool) {
+        return buildTool != BuildTool.SBT && buildTool != BuildTool.MILL;
+    }
+
+    /**
+     * The Micronaut Gradle plugin adds the server and the test framework to the application. The other build tools of
+     * the JVM languages have to list these dependencies.
+     *
+     * @param buildTool The build tool
+     * @return Whether the build has to list the dependencies that the Micronaut Gradle plugin adds
+     * @since 5.3.0
+     */
+    public static boolean listsRuntimeDependencies(BuildTool buildTool) {
+        return buildTool == BuildTool.MAVEN || buildTool == BuildTool.SBT || buildTool == BuildTool.MILL;
     }
 }

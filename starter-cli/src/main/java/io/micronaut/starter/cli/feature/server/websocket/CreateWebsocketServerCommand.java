@@ -40,9 +40,11 @@ import java.util.List;
 import io.micronaut.starter.cli.rocker.feature.server.websocket.groovyWebsocketServer;
 import io.micronaut.starter.cli.rocker.feature.server.websocket.javaWebsocketServer;
 import io.micronaut.starter.cli.rocker.feature.server.websocket.kotlinWebsocketServer;
+import io.micronaut.starter.cli.rocker.feature.server.websocket.scalaWebsocketServer;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 import static io.micronaut.starter.options.Language.PYTHON;
 
 @Command(name = "create-websocket-server", description = "Creates a Websocket server")
@@ -91,6 +93,8 @@ public class CreateWebsocketServerCommand extends CodeGenCommand {
             renderResult = templateRenderer.render(new RockerTemplate("src/main/groovy/{packagePath}/{className}Server.groovy", groovyWebsocketServer.template(project)), overwrite);
         } else if (config.getSourceLanguage() == KOTLIN) {
             renderResult = templateRenderer.render(new RockerTemplate("src/main/kotlin/{packagePath}/{className}Server.kt", kotlinWebsocketServer.template(project)), overwrite);
+        } else if (config.getSourceLanguage() == SCALA) {
+            renderResult = templateRenderer.render(new RockerTemplate("src/main/scala/{packagePath}/{className}Server.scala", scalaWebsocketServer.template(project)), overwrite);
         } else if (config.getSourceLanguage() == PYTHON) {
             renderResult = templateRenderer.render(PythonTemplates.websocketServer(project), overwrite);
         }

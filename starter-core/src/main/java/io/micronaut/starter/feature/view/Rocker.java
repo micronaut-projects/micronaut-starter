@@ -23,6 +23,7 @@ import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
 import io.micronaut.starter.build.gradle.GradleDsl;
 import io.micronaut.starter.build.gradle.GradlePlugin;
 import io.micronaut.starter.build.maven.MavenPlugin;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
 import io.micronaut.starter.feature.server.MicronautServerDependent;
 import io.micronaut.starter.rocker.feature.view.gradlePluginRocker;
 import io.micronaut.starter.rocker.feature.view.mvnPluginRocker;
@@ -31,7 +32,7 @@ import jakarta.inject.Singleton;
 
 @Requires(property = "micronaut.starter.feature.views.rocker.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class Rocker implements ViewFeature, MicronautServerDependent {
+public class Rocker implements RequiresBuildToolPlugin, ViewFeature, MicronautServerDependent {
 
     private static final String ARTIFACT_ID_MICRONAUT_VIEWS_ROCKER = "micronaut-views-rocker";
 

@@ -7,6 +7,7 @@ import io.micronaut.starter.build.BuildTestVerifier
 import io.micronaut.starter.build.dependencies.Scope
 import io.micronaut.starter.options.BuildTool
 import io.micronaut.starter.options.Language
+import io.micronaut.starter.options.BuildToolUtils
 import spock.lang.Unroll
 
 class MariaDBSpec extends ApplicationContextSpec {
@@ -15,15 +16,16 @@ class MariaDBSpec extends ApplicationContextSpec {
     void 'test #buildTool mariadb feature for language=#language'(Language language, BuildTool buildTool) {
         when:
         String template = new BuildBuilder(beanContext, buildTool).features(['mariadb']).language(language).render()
-        BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, template)
+        BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, language, template)
 
         then:
         verifier.hasDependency("org.mariadb.jdbc", "mariadb-java-client", Scope.RUNTIME)
-        !verifier.hasDependency("org.apache.commons", "commons-compress", Scope.TEST)
+        // Without Micronaut Test Resources, the tests start the database with Testcontainers
+        verifier.hasDependency("org.apache.commons", "commons-compress", Scope.TEST) == !BuildToolUtils.hasMicronautPlugin(buildTool)
 
         when:
         template = new BuildBuilder(beanContext, buildTool).features(['mariadb', 'testcontainers']).language(language).render()
-        verifier = BuildTestUtil.verifier(buildTool, template)
+        verifier = BuildTestUtil.verifier(buildTool, language, template)
 
         then:
         verifier.hasDependency("org.mariadb.jdbc", "mariadb-java-client", Scope.RUNTIME)

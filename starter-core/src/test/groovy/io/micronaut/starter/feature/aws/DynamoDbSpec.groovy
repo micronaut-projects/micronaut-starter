@@ -42,7 +42,7 @@ class DynamoDbSpec extends ApplicationContextSpec implements CommandOutputFixtur
         verifier.hasAnnotationProcessor("io.micronaut.validation", "micronaut-validation-processor")
 
         where:
-        [language, buildTool] << [Language.values().toList(), BuildTool.values()].combinations().findAll { it -> supportedLanguages(it[1]).contains(it[0]) }
+        [language, buildTool] << [Language.values().toList() - Language.SCALA, BuildTool.values()].combinations().findAll { it -> supportedLanguages(it[1]).contains(it[0]) }
     }
     
     void 'test #buildTool dynamodb feature for language=#language with GraalVM'(Language language, BuildTool buildTool) {
@@ -61,7 +61,7 @@ class DynamoDbSpec extends ApplicationContextSpec implements CommandOutputFixtur
         verifier.hasDependency("software.amazon.awssdk", "url-connection-client", Scope.COMPILE)
 
         where:
-        [language, buildTool] << [GraalVMFeatureValidator.supportedLanguages(), [BuildTool.GRADLE, BuildTool.GRADLE_KOTLIN]].combinations()
+        [language, buildTool] << [GraalVMFeatureValidator.supportedLanguages() - Language.SCALA, [BuildTool.GRADLE, BuildTool.GRADLE_KOTLIN]].combinations()
     }
 
     void 'test maven dynamodb feature for language=#language with GraalVM'(Language language) {

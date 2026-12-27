@@ -37,9 +37,11 @@ import java.io.IOException;
 import io.micronaut.starter.cli.rocker.command.project.job.groovyJob;
 import io.micronaut.starter.cli.rocker.command.project.job.javaJob;
 import io.micronaut.starter.cli.rocker.command.project.job.kotlinJob;
+import io.micronaut.starter.cli.rocker.command.project.job.scalaJob;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 
 @Command(name = "create-job", description = "Creates a job with scheduled method")
 @Prototype
@@ -81,6 +83,8 @@ public class CreateJobCommand extends CodeGenCommand {
             rockerModel = groovyJob.template(project);
         } else if (config.getSourceLanguage() == KOTLIN) {
             rockerModel = kotlinJob.template(project);
+        } else if (config.getSourceLanguage() == SCALA) {
+            rockerModel = scalaJob.template(project);
         }
         renderResult = templateRenderer.render(new RockerTemplate(path, rockerModel), overwrite);
 

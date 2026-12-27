@@ -10,6 +10,7 @@ import io.micronaut.starter.fixture.CommandOutputFixture
 import io.micronaut.starter.options.BuildTool
 import io.micronaut.starter.options.Language
 import io.micronaut.starter.util.LanguageUtils
+import io.micronaut.starter.options.BuildToolUtils
 
 class JettyTestSpec extends BeanContextSpec  implements CommandOutputFixture {
 
@@ -32,7 +33,9 @@ class JettyTestSpec extends BeanContextSpec  implements CommandOutputFixture {
         BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, language, template)
 
         then:
-        template.contains("runtime(\"jetty\")") || template.contains(">jetty</")
+        BuildToolUtils.hasMicronautPlugin(buildTool)
+                ? template.contains("runtime(\"jetty\")") || template.contains(">jetty</")
+                : verifier.hasDependency("io.micronaut.servlet", "micronaut-http-server-jetty", Scope.COMPILE)
 
         and: 'processor is applied'
         verifier.hasAnnotationProcessor("io.micronaut.servlet", "micronaut-servlet-processor")

@@ -20,6 +20,7 @@ import io.micronaut.starter.application.Project;
 import io.micronaut.starter.rocker.feature.server.template.groovyController;
 import io.micronaut.starter.rocker.feature.server.template.javaController;
 import io.micronaut.starter.rocker.feature.server.template.kotlinController;
+import io.micronaut.starter.rocker.feature.server.template.scalaController;
 import io.micronaut.starter.options.JdkVersion;
 import io.micronaut.starter.options.Language;
 import io.micronaut.starter.template.RockerTemplate;
@@ -64,6 +65,9 @@ public class WorkflowsUtils {
                 break;
             case GROOVY:
                 model = groovyController.template(project);
+                break;
+            case SCALA:
+                model = scalaController.template(project);
                 break;
             case JAVA:
             default:

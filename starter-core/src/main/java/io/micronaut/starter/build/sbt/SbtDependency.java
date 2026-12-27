@@ -1,0 +1,127 @@
+/*
+ * Copyright 2017-2026 original authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package io.micronaut.starter.build.sbt;
+
+import io.micronaut.core.order.OrderUtil;
+import io.micronaut.starter.application.generator.GeneratorContext;
+import io.micronaut.starter.build.dependencies.Coordinate;
+import io.micronaut.starter.build.dependencies.Dependency;
+import io.micronaut.starter.build.dependencies.DependencyCoordinate;
+import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
+import org.jspecify.annotations.NonNull;
+
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * A dependency in {@code build.sbt}.
+ *
+ * @since 5.3.0
+ */
+public final class SbtDependency extends DependencyCoordinate {
+    /**
+     * The name of the value that holds the version of Micronaut Scala in the generated build.
+     */
+    public static final String MICRONAUT_SCALA_VERSION = "micronautScalaVersion";
+
+    private static final Comparator<SbtDependency> COMPARATOR = Comparator.<SbtDependency, SbtConfiguration>comparing(SbtDependency::getConfiguration)
+            .thenComparing(OrderUtil.COMPARATOR)
+            .thenComparing(Coordinate.COMPARATOR);
+
+    private final SbtConfiguration configuration;
+
+    public SbtDependency(@NonNull Dependency dependency) {
+        super(dependency);
+        this.configuration = SbtConfiguration.of(dependency.getScope())
+                .orElseThrow(() -> new IllegalArgumentException("Cannot map the dependency scope: [%s] of %s to an sbt configuration"
+                        .formatted(dependency.getScope().getPhases(), dependency.getArtifactId())));
+    }
+
+    @NonNull
+    public SbtConfiguration getConfiguration() {
+        return configuration;
+    }
+
+    /**
+     * @return The Scala expression for the dependency
+     */
+    @NonNull
+    public String toSnippet() {
+        String module = quote(getGroupId()) + " % " + quote(getArtifactId()) + " % " + version();
+        if (isPom()) {
+            return "(" + module + ").pomOnly()";
+        }
+        if (configuration.getConfigurationName() != null) {
+            module += " % " + configuration.getConfigurationName();
+        }
+        if (getExclusions() == null || getExclusions().isEmpty()) {
+            return module;
+        }
+        StringBuilder snippet = new StringBuilder("(").append(module).append(')');
+        for (DependencyCoordinate exclusion : getExclusions()) {
+            snippet.append(".exclude(").append(quote(exclusion.getGroupId())).append(", ").append(quote(exclusion.getArtifactId())).append(')');
+        }
+        return snippet.toString();
+    }
+
+    /**
+     * @param generatorContext The generator context
+     * @return The dependencies of the project
+     */
+    @NonNull
+    public static List<SbtDependency> listOf(@NonNull GeneratorContext generatorContext) {
+        List<SbtDependency> dependencies = generatorContext.removeDuplicates(generatorContext.getDependencies(), generatorContext.getLanguage(), generatorContext.getBuildTool())
+                .stream()
+                .map(SbtDependency::new)
+                .sorted(COMPARATOR)
+                .toList();
+        // The tests see everything the application sees, also the provided dependencies, so sbt needs each module once
+        Map<String, SbtDependency> modules = new LinkedHashMap<>();
+        for (SbtDependency dependency : dependencies) {
+            boolean separateClasspath = dependency.configuration == SbtConfiguration.ANNOTATION_PROCESSOR || dependency.configuration == SbtConfiguration.COMPILER_PLUGIN;
+            String module = dependency.getGroupId() + ':' + dependency.getArtifactId();
+            modules.putIfAbsent(separateClasspath ? dependency.configuration + ":" + module : module, dependency);
+        }
+        return List.copyOf(modules.values());
+    }
+
+    @NonNull
+    private String version() {
+        if (getVersion() == null) {
+            // The version that the bill of materials defines
+            return quote("*");
+        }
+        return MicronautDependencyUtils.GROUP_ID_MICRONAUT_SCALA.equals(getGroupId()) ? MICRONAUT_SCALA_VERSION : quote(getVersion());
+    }
+
+    @NonNull
+    private static String quote(String value) {
+        return '"' + value + '"';
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return super.equals(o) && configuration == ((SbtDependency) o).configuration;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), configuration);
+    }
+}
