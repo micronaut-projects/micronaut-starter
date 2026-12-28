@@ -78,9 +78,17 @@ abstract class DependencyListVerifier implements BuildTestVerifier {
     @Override
     boolean hasDependency(String groupId, String artifactId, String scope, String version, boolean isProperty) {
         declared.any {
-            // A dependency without a version has the one of the bill of materials, whatever the name of its property
             it.groupId == groupId && it.artifactId == artifactId && it.configuration == scope &&
-                    (isProperty ? (it.version == null && it.versionName == null) || it.versionName == version : it.version == version)
+                    (isProperty ? it.versionName : it.version) == version
+        }
+    }
+
+    @Override
+    boolean hasManagedDependency(String groupId, String artifactId, Scope scope, String versionProperty) {
+        // The bill of materials applies to every configuration and task, so the build has no property for the version
+        declared.any {
+            it.groupId == groupId && it.artifactId == artifactId && it.configuration == configuration(scope) &&
+                    it.version == null && it.versionName == null
         }
     }
 

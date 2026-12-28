@@ -90,7 +90,7 @@ public class MillBuildCreator {
         Language language = generatorContext.getLanguage();
         Map<MillTask, Set<MillDependency>> dependenciesByTask = new EnumMap<>(MillTask.class);
         for (Dependency dependency : dependencies) {
-            if (dependency.isPom() || isAddedByMicronautModule(dependency)) {
+            if (dependency.isPom() || isAddedByMicronautModule(generatorContext, dependency)) {
                 continue;
             }
             MillTask task = MillTask.of(dependency.getScope(), language)
@@ -110,9 +110,13 @@ public class MillBuildCreator {
                 .toList();
     }
 
-    private static boolean isAddedByMicronautModule(Dependency dependency) {
-        return dependency.getScope().equals(Scope.SCALA_COMPILER_PLUGIN)
-                && MicronautDependencyUtils.GROUP_ID_MICRONAUT_SCALA.equals(dependency.getGroupId());
+    private static boolean isAddedByMicronautModule(GeneratorContext generatorContext, Dependency dependency) {
+        if (!dependency.getScope().equals(Scope.SCALA_COMPILER_PLUGIN)) {
+            return false;
+        }
+        Coordinate compilerPlugin = Scala.compilerPlugin(generatorContext);
+        return dependency.getGroupId().equals(compilerPlugin.getGroupId())
+                && dependency.getArtifactId().equals(compilerPlugin.getArtifactId());
     }
 
     /**

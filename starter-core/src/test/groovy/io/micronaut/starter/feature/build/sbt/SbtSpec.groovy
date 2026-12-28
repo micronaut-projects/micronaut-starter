@@ -159,6 +159,27 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         "plugin_3"             || 'addCompilerPlugin("com.example" % "plugin_3" % "1.0"),'
     }
 
+    void 'the build excludes what a feature excludes from the compiler plugin #artifactId'(String artifactId, String expected) {
+        given:
+        def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))
+
+        when:
+        context.addDependency(Dependency.builder()
+                .groupId("com.example")
+                .artifactId(artifactId.replace("SCALA_VERSION", Scala.scalaVersion(context)))
+                .version("1.0")
+                .scope(Scope.SCALA_COMPILER_PLUGIN)
+                .exclude(Dependency.builder().groupId("com.example").artifactId("excluded").build()))
+
+        then:
+        build(context).contains(expected)
+
+        where:
+        artifactId             || expected
+        "plugin_SCALA_VERSION" || 'addCompilerPlugin(("com.example" % "plugin" % "1.0").cross(CrossVersion.full).exclude("com.example", "excluded")),'
+        "plugin_3"             || 'addCompilerPlugin(("com.example" % "plugin_3" % "1.0").exclude("com.example", "excluded")),'
+    }
+
     void 'the version of a dependency is the value of the build that holds it'() {
         when:
         String build = new BuildBuilder(beanContext, BuildTool.SBT).render()
@@ -167,6 +188,11 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         then:
         verifier.hasDependency("io.micronaut.scala", "micronaut-runtime-scala", Scope.RUNTIME, SbtDependency.MICRONAUT_SCALA_VERSION, true)
         !verifier.hasDependency("io.micronaut.scala", "micronaut-runtime-scala", Scope.RUNTIME, "scalaVersion", true)
+        !verifier.hasManagedDependency("io.micronaut.scala", "micronaut-runtime-scala", Scope.RUNTIME, "micronaut.scala.version")
+
+        and: 'the bill of materials holds the others'
+        verifier.hasManagedDependency("io.micronaut", "micronaut-http-server-netty", Scope.COMPILE, "micronaut.core.version")
+        !verifier.hasDependency("io.micronaut", "micronaut-http-server-netty", Scope.COMPILE, "micronaut.core.version", true)
     }
 
     @Requires({ os.linux || os.macOs })

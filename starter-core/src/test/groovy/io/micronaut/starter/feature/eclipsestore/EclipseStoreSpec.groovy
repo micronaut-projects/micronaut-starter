@@ -96,6 +96,6 @@ class EclipseStoreSpec extends BeanContextSpec implements CommandOutputFixture {
         assert verifier.hasDependency("io.micronaut.eclipsestore", "micronaut-eclipsestore", Scope.COMPILE)
         assert !verifier.hasDependency("io.micronaut.eclipsestore", "micronaut-eclipsestore-annotations")
         assert !verifier.hasDependency("io.micronaut.eclipsestore", "micronaut-eclipsestore-processor", Scope.COMPILE)
-        assert verifier.hasDependency("io.micronaut.eclipsestore", "micronaut-eclipsestore-processor", Scope.ANNOTATION_PROCESSOR, 'micronaut.eclipsestore.version', true)
+        assert verifier.hasManagedDependency("io.micronaut.eclipsestore", "micronaut-eclipsestore-processor", Scope.ANNOTATION_PROCESSOR, 'micronaut.eclipsestore.version')
     }
 }

@@ -24,6 +24,14 @@ interface BuildTestVerifier {
 
     boolean hasDependency(String groupId, String artifactId, String scope, String version, boolean isProperty)
 
+    /**
+     * @param versionProperty The property with the version, for a build that can't use the bill of materials in the scope
+     * @return Whether the build has the dependency with the version that the bill of materials defines
+     */
+    default boolean hasManagedDependency(String groupId, String artifactId, Scope scope, String versionProperty) {
+        hasDependency(groupId, artifactId, scope, versionProperty, true)
+    }
+
     boolean hasDependency(String groupId, String artifactId)
 
     boolean hasExclusion(String groupId, String artifactId, String excludedGroupId, String excludedArtifactId)

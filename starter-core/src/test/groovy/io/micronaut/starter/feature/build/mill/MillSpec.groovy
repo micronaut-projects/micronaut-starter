@@ -166,6 +166,24 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
         "plugin_3"             || 'mvn"com.example:plugin_3:1.0"'
     }
 
+    void 'the build adds another compiler plugin of Micronaut Scala'() {
+        given:
+        GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.MILL))
+
+        when:
+        context.addDependency(Dependency.builder()
+                .groupId("io.micronaut.scala")
+                .artifactId("micronaut-other-plugin_" + Scala.scalaVersion(context))
+                .version(Scala.compilerPlugin(context).version)
+                .scope(Scope.SCALA_COMPILER_PLUGIN)
+                .exclude(Dependency.builder().groupId("com.example").artifactId("excluded").build()))
+        String build = build(context)
+
+        then:
+        build.contains('  def scalacPluginMvnDeps = super.scalacPluginMvnDeps() ++ Seq(\n    mvn"io.micronaut.scala:micronaut-other-plugin_${scalaVersion()}:$micronautScalaVersion".exclude("com.example" -> "excluded")\n  )\n')
+        build.count("micronaut-inject-scala_") == 1
+    }
+
     void 'the version of a dependency is the member of the build that holds it'() {
         when:
         String build = new BuildBuilder(beanContext, BuildTool.MILL).language(Language.SCALA).render()
@@ -174,6 +192,11 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
         then:
         verifier.hasDependency("io.micronaut.scala", "micronaut-runtime-scala", Scope.RUNTIME, MillDependency.MICRONAUT_SCALA_VERSION, true)
         !verifier.hasDependency("io.micronaut.scala", "micronaut-runtime-scala", Scope.RUNTIME, MillDependency.SCALA_VERSION, true)
+        !verifier.hasManagedDependency("io.micronaut.scala", "micronaut-runtime-scala", Scope.RUNTIME, "micronaut.scala.version")
+
+        and: 'the bill of materials holds the others'
+        verifier.hasManagedDependency("io.micronaut", "micronaut-http-server-netty", Scope.COMPILE, "micronaut.core.version")
+        !verifier.hasDependency("io.micronaut", "micronaut-http-server-netty", Scope.COMPILE, "micronaut.core.version", true)
     }
 
     private String build(GeneratorContext context) {

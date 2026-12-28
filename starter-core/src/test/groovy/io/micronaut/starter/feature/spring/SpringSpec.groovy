@@ -68,7 +68,7 @@ class SpringSpec extends ApplicationContextSpec  implements CommandOutputFixture
 
         then:
         verifier.hasDependency("org.springframework.boot", "spring-boot-starter", Scope.COMPILE)
-        verifier.hasDependency("io.micronaut.spring", "micronaut-spring-annotation", Scope.ANNOTATION_PROCESSOR, 'micronaut.spring.version', true)
+        verifier.hasManagedDependency("io.micronaut.spring", "micronaut-spring-annotation", Scope.ANNOTATION_PROCESSOR, 'micronaut.spring.version')
 
         where:
         buildTool << BuildToolUtils.JVM_BUILD_TOOLS

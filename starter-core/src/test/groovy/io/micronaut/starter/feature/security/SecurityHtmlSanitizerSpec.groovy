@@ -29,7 +29,7 @@ class SecurityHtmlSanitizerSpec extends ApplicationContextSpec implements Comman
 
         then:
         verifier.hasDependency("io.micronaut.security", "micronaut-security-html-sanitizer", Scope.COMPILE)
-        verifier.hasDependency("io.micronaut.security", "micronaut-security-processor", Scope.ANNOTATION_PROCESSOR, 'micronaut.security.version', true)
+        verifier.hasManagedDependency("io.micronaut.security", "micronaut-security-processor", Scope.ANNOTATION_PROCESSOR, 'micronaut.security.version')
 
         where:
         buildTool << BuildTool.values()

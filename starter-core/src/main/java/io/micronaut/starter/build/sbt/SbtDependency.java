@@ -70,14 +70,8 @@ public final class SbtDependency extends DependencyCoordinate {
         if (configuration.getConfigurationName() != null) {
             module += " % " + configuration.getConfigurationName();
         }
-        if (getExclusions() == null || getExclusions().isEmpty()) {
-            return module;
-        }
-        StringBuilder snippet = new StringBuilder("(").append(module).append(')');
-        for (DependencyCoordinate exclusion : getExclusions()) {
-            snippet.append(".exclude(").append(quote(exclusion.getGroupId())).append(", ").append(quote(exclusion.getArtifactId())).append(')');
-        }
-        return snippet.toString();
+        String exclusions = exclusions();
+        return exclusions.isEmpty() ? module : "(" + module + ")" + exclusions;
     }
 
     /**
@@ -87,11 +81,11 @@ public final class SbtDependency extends DependencyCoordinate {
     @NonNull
     public String toCompilerPluginSnippet(@NonNull String scalaVersion) {
         String scalaVersionSuffix = "_" + scalaVersion;
-        if (!getArtifactId().endsWith(scalaVersionSuffix)) {
-            return "addCompilerPlugin(" + quote(getGroupId()) + " % " + quote(getArtifactId()) + " % " + version() + ")";
-        }
-        String name = getArtifactId().substring(0, getArtifactId().length() - scalaVersionSuffix.length());
-        return "addCompilerPlugin((" + quote(getGroupId()) + " % " + quote(name) + " % " + version() + ").cross(CrossVersion.full))";
+        boolean crossVersion = getArtifactId().endsWith(scalaVersionSuffix);
+        String name = crossVersion ? getArtifactId().substring(0, getArtifactId().length() - scalaVersionSuffix.length()) : getArtifactId();
+        String module = quote(getGroupId()) + " % " + quote(name) + " % " + version();
+        String modifiers = (crossVersion ? ".cross(CrossVersion.full)" : "") + exclusions();
+        return "addCompilerPlugin(" + (modifiers.isEmpty() ? module : "(" + module + ")" + modifiers) + ")";
     }
 
     /**
@@ -117,6 +111,18 @@ public final class SbtDependency extends DependencyCoordinate {
             modules.putIfAbsent(classpath + dependency.getGroupId() + ':' + dependency.getArtifactId(), dependency);
         }
         return List.copyOf(modules.values());
+    }
+
+    @NonNull
+    private String exclusions() {
+        if (getExclusions() == null) {
+            return "";
+        }
+        StringBuilder snippet = new StringBuilder();
+        for (DependencyCoordinate exclusion : getExclusions()) {
+            snippet.append(".exclude(").append(quote(exclusion.getGroupId())).append(", ").append(quote(exclusion.getArtifactId())).append(')');
+        }
+        return snippet.toString();
     }
 
     @NonNull
