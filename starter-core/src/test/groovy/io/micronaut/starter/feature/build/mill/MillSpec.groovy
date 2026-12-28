@@ -18,14 +18,20 @@ package io.micronaut.starter.feature.build.mill
 import io.micronaut.starter.ApplicationContextSpec
 import io.micronaut.starter.BuildBuilder
 import io.micronaut.starter.application.ApplicationType
+import io.micronaut.starter.application.generator.GeneratorContext
 import io.micronaut.starter.build.BuildTestUtil
 import io.micronaut.starter.build.BuildTestVerifier
+import io.micronaut.starter.build.dependencies.Dependency
 import io.micronaut.starter.build.dependencies.Scope
+import io.micronaut.starter.build.mill.MillBuildCreator
+import io.micronaut.starter.build.mill.MillDependency
+import io.micronaut.starter.feature.lang.scala.Scala
 import io.micronaut.starter.fixture.CommandOutputFixture
 import io.micronaut.starter.options.BuildTool
 import io.micronaut.starter.options.Language
 import io.micronaut.starter.options.Options
 import io.micronaut.starter.options.TestFramework
+import io.micronaut.starter.rocker.feature.build.mill.templates.buildMill
 
 class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
 
@@ -112,5 +118,65 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
         then:
         IllegalArgumentException e = thrown()
         e.message == "Feature picocli-kotlin-application requires Kapt, which the mill build tool does not support."
+    }
+
+    void 'the tests of a #language application run the processors of the application and their own'(Language language, String own) {
+        given:
+        GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(language, language.defaults.test, BuildTool.MILL))
+        context.addDependency(Dependency.builder().groupId("com.example").artifactId("shared").version("1.0").annotationProcessor())
+        context.addDependency(Dependency.builder().groupId("com.example").artifactId("shared").version("1.0").testAnnotationProcessor())
+        context.addDependency(Dependency.builder().groupId("com.example").artifactId("only-tests").version("1.0").testAnnotationProcessor())
+
+        when:
+        String build = build(context)
+        BuildTestVerifier verifier = BuildTestUtil.verifier(BuildTool.MILL, language, build)
+
+        then:
+        verifier.hasAnnotationProcessor("com.example", "shared")
+        verifier.hasTestAnnotationProcessor("com.example", "shared")
+        verifier.hasTestAnnotationProcessor("com.example", "only-tests")
+        !verifier.hasAnnotationProcessor("com.example", "only-tests")
+        build.contains(own)
+
+        where:
+        language        | own
+        Language.JAVA   | 'def annotationProcessorsMvnDeps = super.annotationProcessorsMvnDeps() ++ Seq(\n      mvn"com.example:only-tests:1.0"\n    )'
+        Language.KOTLIN | 'def kotlinSymbolProcessors = super.kotlinSymbolProcessors() ++ Seq(\n      mvn"com.example:only-tests:1.0"\n    )'
+        Language.SCALA  | 'def annotationProcessorsMvnDeps = super.annotationProcessorsMvnDeps() ++ Seq(\n      mvn"com.example:only-tests:1.0"\n    )'
+        Language.GROOVY | 'def compileMvnDeps = Seq(\n      mvn"com.example:only-tests:1.0",\n      mvn"com.example:shared:1.0"'
+    }
+
+    void 'the build adds the compiler plugin #artifactId of a feature'(String artifactId, String expected) {
+        given:
+        GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.MILL))
+        String id = artifactId.replace("SCALA_VERSION", Scala.scalaVersion(context))
+
+        expect: 'the Micronaut module adds the one of Micronaut'
+        build(context).count("scalacPluginMvnDeps") == 1
+
+        when:
+        context.addDependency(Dependency.builder().groupId("com.example").artifactId(id).version("1.0").scope(Scope.SCALA_COMPILER_PLUGIN))
+
+        then:
+        build(context).contains("  def scalacPluginMvnDeps = super.scalacPluginMvnDeps() ++ Seq(\n    $expected\n  )\n")
+
+        where:
+        artifactId             || expected
+        "plugin_SCALA_VERSION" || 'mvn"com.example:plugin_${scalaVersion()}:1.0"'
+        "plugin_3"             || 'mvn"com.example:plugin_3:1.0"'
+    }
+
+    void 'the version of a dependency is the member of the build that holds it'() {
+        when:
+        String build = new BuildBuilder(beanContext, BuildTool.MILL).language(Language.SCALA).render()
+        BuildTestVerifier verifier = BuildTestUtil.verifier(BuildTool.MILL, Language.SCALA, build)
+
+        then:
+        verifier.hasDependency("io.micronaut.scala", "micronaut-runtime-scala", Scope.RUNTIME, MillDependency.MICRONAUT_SCALA_VERSION, true)
+        !verifier.hasDependency("io.micronaut.scala", "micronaut-runtime-scala", Scope.RUNTIME, MillDependency.SCALA_VERSION, true)
+    }
+
+    private String build(GeneratorContext context) {
+        buildMill.template(beanContext.getBean(MillBuildCreator).create(context, [])).render().toString()
     }
 }

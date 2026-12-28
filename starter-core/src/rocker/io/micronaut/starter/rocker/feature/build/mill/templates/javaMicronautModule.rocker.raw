@@ -3,9 +3,9 @@
 @import io.micronaut.starter.rocker.feature.build.mill.templates.millRepositories
 @import java.util.List
 
-@args (Project project, List<Repository> repositories, String targetJdk)
+@args (Project project, List<Repository> repositories, String targetJdk, boolean testAnnotationProcessors)
 
-trait MicronautModule extends MavenModule {
+trait MicronautModule extends MavenModule {@(testAnnotationProcessors ? " outer =>" : "")
   def micronautVersion: String
 @millRepositories.template(repositories)
 
@@ -24,6 +24,15 @@ trait MicronautModule extends MavenModule {
   )
 
   trait MicronautTests extends MavenTests {
+@if (testAnnotationProcessors) {
+    // The tests run the annotation processors of the application and their own
+    def annotationProcessorsMvnDeps = outer.annotationProcessorsMvnDeps()
+
+    def annotationProcessorsJavacOptions = Task {
+      Seq("-processorpath", annotationProcessorsResolvedMvnDeps().map(_.path).mkString(java.io.File.pathSeparator))
+    }
+
+}
     // The tests of an application share its ports and resources
     def testParallelism = false
   }

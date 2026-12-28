@@ -23,8 +23,18 @@ import java.util.List;
  * The dependencies that a task of a Mill module lists.
  *
  * @param task The task
+ * @param inherited Whether the task also lists the dependencies that the Micronaut module of the build defines for it
  * @param dependencies The dependencies
  * @since 5.3.0
  */
-public record MillDependencies(@NonNull MillTask task, @NonNull List<MillDependency> dependencies) {
+public record MillDependencies(@NonNull MillTask task, boolean inherited, @NonNull List<MillDependency> dependencies) {
+
+    /**
+     * @return The start of the definition of the task, up to the list of the dependencies
+     */
+    @NonNull
+    public String toDefinition() {
+        String definition = "def " + task.getTaskName() + " = ";
+        return inherited ? definition + "super." + task.getTaskName() + "() ++ " : definition;
+    }
 }

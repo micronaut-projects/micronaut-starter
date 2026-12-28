@@ -26,6 +26,7 @@ import io.micronaut.starter.build.dependencies.Scope;
 import io.micronaut.starter.feature.ApplicationFeature;
 import io.micronaut.starter.feature.Feature;
 import io.micronaut.starter.feature.FeatureContext;
+import io.micronaut.starter.feature.LanguageSpecificFeature;
 import io.micronaut.starter.feature.lang.LanguageFeature;
 import io.micronaut.starter.options.Language;
 import io.micronaut.starter.options.Options;
@@ -42,7 +43,7 @@ import java.util.Set;
  */
 @Requires(property = "micronaut.starter.feature.scala.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class Scala implements LanguageFeature {
+public class Scala implements LanguageFeature, LanguageSpecificFeature {
     public static final String MICRONAUT_SCALA_DOCS_URL = "https://micronaut-projects.github.io/micronaut-scala/latest/guide/";
 
     private static final String ARTIFACT_ID_SCALA_LIBRARY = "scala3-library_3";
@@ -115,6 +116,11 @@ public class Scala implements LanguageFeature {
     @Override
     public boolean isScala() {
         return true;
+    }
+
+    @Override
+    public Language getRequiredLanguage() {
+        return Language.SCALA;
     }
 
     @Override

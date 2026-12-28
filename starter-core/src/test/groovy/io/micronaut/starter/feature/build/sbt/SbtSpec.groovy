@@ -18,19 +18,32 @@ package io.micronaut.starter.feature.build.sbt
 import io.micronaut.starter.ApplicationContextSpec
 import io.micronaut.starter.BuildBuilder
 import io.micronaut.starter.application.ApplicationType
+import io.micronaut.starter.application.generator.GeneratorContext
 import io.micronaut.starter.build.BuildTestUtil
 import io.micronaut.starter.build.BuildTestVerifier
 import io.micronaut.starter.build.dependencies.Dependency
 import io.micronaut.starter.build.dependencies.Scope
+import io.micronaut.starter.build.sbt.SbtBuild
+import io.micronaut.starter.build.sbt.SbtBuildCreator
 import io.micronaut.starter.build.sbt.SbtConfiguration
 import io.micronaut.starter.build.sbt.SbtDependency
+import io.micronaut.starter.feature.lang.scala.Scala
 import io.micronaut.starter.fixture.CommandOutputFixture
 import io.micronaut.starter.options.BuildTool
 import io.micronaut.starter.options.Language
 import io.micronaut.starter.options.Options
 import io.micronaut.starter.options.TestFramework
+import io.micronaut.starter.rocker.feature.build.sbt.templates.buildSbt
+import spock.lang.Requires
+import spock.lang.TempDir
+
+import java.nio.file.Files
+import java.nio.file.Path
 
 class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
+
+    @TempDir
+    Path temporaryDirectory
 
     void 'an sbt application has the files of the build tool'() {
         when:
@@ -84,7 +97,7 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         Scope.TEST                     || SbtConfiguration.TEST
         Scope.TEST_COMPILE_ONLY        || SbtConfiguration.TEST
         Scope.TEST_RUNTIME             || SbtConfiguration.TEST
-        Scope.TEST_ANNOTATION_PROCESSOR || SbtConfiguration.ANNOTATION_PROCESSOR
+        Scope.TEST_ANNOTATION_PROCESSOR || SbtConfiguration.TEST_ANNOTATION_PROCESSOR
     }
 
     void 'a module with the scopes #scopes is listed once, in the configuration #configuration'(List<Scope> scopes, SbtConfiguration configuration) {
@@ -99,10 +112,86 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         dependencies*.configuration == [configuration]
 
         where:
-        scopes                           || configuration
-        [Scope.COMPILE, Scope.TEST]      || SbtConfiguration.COMPILE
-        [Scope.COMPILE_ONLY, Scope.TEST] || SbtConfiguration.PROVIDED
-        [Scope.RUNTIME, Scope.TEST]      || SbtConfiguration.RUNTIME
+        scopes                                                      || configuration
+        [Scope.COMPILE, Scope.TEST]                                 || SbtConfiguration.COMPILE
+        [Scope.COMPILE_ONLY, Scope.TEST]                            || SbtConfiguration.PROVIDED
+        [Scope.RUNTIME, Scope.TEST]                                 || SbtConfiguration.RUNTIME
+        [Scope.ANNOTATION_PROCESSOR, Scope.TEST_ANNOTATION_PROCESSOR] || SbtConfiguration.ANNOTATION_PROCESSOR
+    }
+
+    void 'an annotation processor of the tests is not on the compile classpath of the application'() {
+        given:
+        def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))
+
+        expect: 'no configuration without a dependency for it'
+        !new BuildBuilder(beanContext, BuildTool.SBT).render().contains("TestAnnotationProcessor")
+
+        when:
+        context.addDependency(Dependency.builder().groupId("com.example").artifactId("processor").version("1.0").testAnnotationProcessor())
+        String build = build(context)
+        BuildTestVerifier verifier = BuildTestUtil.verifier(BuildTool.SBT, Language.SCALA, build)
+
+        then:
+        verifier.hasTestAnnotationProcessor("com.example", "processor")
+        !verifier.hasAnnotationProcessor("com.example", "processor")
+        build.contains('val TestAnnotationProcessor = config("testAnnotationProcessor").extend(AnnotationProcessor).hide\n')
+        build.contains('.configs(AnnotationProcessor, TestAnnotationProcessor)')
+        build.contains('Compile / managedClasspath ++= Classpaths.managedJars(AnnotationProcessor, ')
+        build.contains('Test / managedClasspath ++= Classpaths.managedJars(TestAnnotationProcessor, ')
+    }
+
+    void 'the build adds the compiler plugin #artifactId of a feature'(String artifactId, String expected) {
+        given:
+        def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))
+        String id = artifactId.replace("SCALA_VERSION", Scala.scalaVersion(context))
+
+        when:
+        context.addDependency(Dependency.builder().groupId("com.example").artifactId(id).version("1.0").scope(Scope.SCALA_COMPILER_PLUGIN))
+        String build = build(context)
+
+        then:
+        build.contains(expected)
+        build.contains('addCompilerPlugin(("io.micronaut.scala" % "micronaut-inject-scala" % micronautScalaVersion).cross(CrossVersion.full))')
+
+        where:
+        artifactId             || expected
+        "plugin_SCALA_VERSION" || 'addCompilerPlugin(("com.example" % "plugin" % "1.0").cross(CrossVersion.full)),'
+        "plugin_3"             || 'addCompilerPlugin("com.example" % "plugin_3" % "1.0"),'
+    }
+
+    void 'the version of a dependency is the value of the build that holds it'() {
+        when:
+        String build = new BuildBuilder(beanContext, BuildTool.SBT).render()
+        BuildTestVerifier verifier = BuildTestUtil.verifier(BuildTool.SBT, Language.SCALA, build)
+
+        then:
+        verifier.hasDependency("io.micronaut.scala", "micronaut-runtime-scala", Scope.RUNTIME, SbtDependency.MICRONAUT_SCALA_VERSION, true)
+        !verifier.hasDependency("io.micronaut.scala", "micronaut-runtime-scala", Scope.RUNTIME, "scalaVersion", true)
+    }
+
+    @Requires({ os.linux || os.macOs })
+    void 'the script downloads the launcher to a home directory with a space in its name'() {
+        given:
+        Path home = Files.createDirectory(temporaryDirectory.resolve("home directory"))
+        Path bin = Files.createDirectory(temporaryDirectory.resolve("bin"))
+        Path script = Files.writeString(temporaryDirectory.resolve("sbt"), getClass().getResource("/sbt/sbt").text)
+
+        and: 'a curl that has no launcher to offer, so nothing runs after the download'
+        Files.writeString(bin.resolve("curl"), "#!/bin/sh\nexit 22\n").toFile().setExecutable(true)
+
+        when:
+        ProcessBuilder builder = new ProcessBuilder("bash", script.toString(), "--batch", "--server", "about")
+                .directory(Files.createDirectory(temporaryDirectory.resolve("project")).toFile())
+                .redirectErrorStream(true)
+        builder.environment().put("HOME", home.toString())
+        builder.environment().put("PATH", bin.toString() + File.pathSeparator + System.getenv("PATH"))
+        Process process = builder.start()
+        process.inputStream.text
+        process.waitFor()
+
+        then:
+        Files.isDirectory(home.resolve(".cache/sbt/boot/sbt-launch/$Sbt.SBT_VERSION"))
+        temporaryDirectory.resolve("project").toFile().list().length == 0
     }
 
     void 'the #feature feature needs a Micronaut plugin, which sbt lacks'(String feature) {
@@ -145,5 +234,10 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         then: 'see https://github.com/sbt/sbt/issues/10225'
         build.contains('Test / fork := true')
         build.contains('Test / testPersistentWorker := true')
+    }
+
+    private String build(GeneratorContext context) {
+        SbtBuild build = beanContext.getBean(SbtBuildCreator).create(context, [])
+        buildSbt.template(context.project, context.features, build).render().toString()
     }
 }

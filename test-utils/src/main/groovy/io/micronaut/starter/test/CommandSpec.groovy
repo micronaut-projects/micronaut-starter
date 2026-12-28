@@ -43,10 +43,12 @@ import java.nio.file.Files
 import java.time.Duration
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import java.util.regex.Pattern
 
 abstract class CommandSpec extends Specification {
     private static final String ENV_JAVA_HOME = "JAVA_HOME"
     private static final String ENV_PYRONAUT_COMMAND = "PYRONAUT_COMMAND"
+    private static final Pattern ANSI_SEQUENCE = ~/\u001B\[[;\d]*[A-Za-z]/
 
     @Shared
     @AutoCleanup
@@ -85,9 +87,10 @@ abstract class CommandSpec extends Specification {
             executePyronaut("install")
             output = executePyronaut(command)
         } else if (buildTool == BuildTool.SBT) {
-            output = executeScript("./sbt --batch --server ${command}")
+            // The generated launcher is a shell script, so Windows needs an installed sbt
+            output = executeScript("${OperatingSystem.current.isWindows() ? 'cmd.exe /c sbt' : './sbt'} --batch --server ${command}")
         } else if (buildTool == BuildTool.MILL) {
-            output = executeScript("./mill --no-server ${command}")
+            output = executeScript("${OperatingSystem.current.isWindows() ? 'cmd.exe /c mill.bat' : './mill'} --no-server ${command}")
         }
         return output
     }
@@ -110,10 +113,11 @@ abstract class CommandSpec extends Specification {
     }
 
     /**
-     * Runs a script of the project, which downloads the build tool the first time.
+     * Runs a script of the project, which downloads the build tool the first time. Continuous integration can turn on
+     * the colors of a build tool, which split the text that a test looks for, so the output is without them.
      */
     String executeScript(String command, int timeoutSeconds = 600) {
-        executeProcess(command.tokenize(" "), timeoutSeconds)
+        ANSI_SEQUENCE.matcher(executeProcess(command.tokenize(" "), timeoutSeconds)).replaceAll("")
     }
 
     private String executeProcess(List<String> command, int timeoutSeconds) {

@@ -158,7 +158,7 @@ user_agent () {
 download_url () {
   local url="$1"
   local jar="$2"
-  mkdir -p $(dirname "$jar") && {
+  mkdir -p "$(dirname "$jar")" && {
     if command -v curl > /dev/null; then
       curl --fail --silent -L -A "$(user_agent curl)" "$url" --output "$jar"
     elif command -v wget > /dev/null; then

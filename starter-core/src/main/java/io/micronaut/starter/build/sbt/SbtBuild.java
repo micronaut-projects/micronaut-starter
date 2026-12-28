@@ -30,6 +30,7 @@ import java.util.Objects;
  * @param micronautVersion The version of the Micronaut platform
  * @param micronautScalaVersion The version of Micronaut Scala
  * @param dependencies The dependencies
+ * @param compilerPlugins The plugins of the Scala compiler
  * @param plugins The sbt plugins
  * @param repositories The repositories that sbt doesn't use by default
  * @since 5.3.0
@@ -38,8 +39,16 @@ public record SbtBuild(@NonNull String scalaVersion,
                        @NonNull String micronautVersion,
                        @NonNull String micronautScalaVersion,
                        @NonNull List<SbtDependency> dependencies,
+                       @NonNull List<SbtDependency> compilerPlugins,
                        @NonNull List<SbtPlugin> plugins,
                        @NonNull List<Repository> repositories) {
+
+    /**
+     * @return Whether the tests have annotation processors that the application doesn't have
+     */
+    public boolean hasTestAnnotationProcessors() {
+        return dependencies.stream().anyMatch(dependency -> dependency.getConfiguration() == SbtConfiguration.TEST_ANNOTATION_PROCESSOR);
+    }
 
     /**
      * @return The settings of the plugins

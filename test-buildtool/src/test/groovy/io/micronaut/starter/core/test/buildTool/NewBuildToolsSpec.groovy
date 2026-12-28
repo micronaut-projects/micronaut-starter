@@ -16,6 +16,9 @@
 package io.micronaut.starter.core.test.buildTool
 
 import io.micronaut.starter.application.ApplicationType
+import io.micronaut.starter.application.generator.GeneratorContext
+import io.micronaut.starter.build.dependencies.Dependency
+import io.micronaut.starter.feature.Feature
 import io.micronaut.starter.options.BuildTool
 import io.micronaut.starter.options.Language
 import io.micronaut.starter.test.CommandSpec
@@ -28,6 +31,92 @@ import spock.lang.Retry
 class NewBuildToolsSpec extends CommandSpec {
 
     private static final List<BuildTool> SCALA_BUILD_TOOLS = [BuildTool.GRADLE_KOTLIN, BuildTool.GRADLE, BuildTool.SBT, BuildTool.MILL]
+
+    private static final Map<Language, String> GREETER_TESTS = [
+            (Language.SCALA) : '''\
+package example.micronaut
+
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest
+import jakarta.inject.Inject
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.springframework.stereotype.Component
+
+import scala.compiletime.uninitialized
+
+@Component
+class Greeter:
+  def greet: String = "Hello"
+
+@MicronautTest
+class GreeterTest:
+
+  @Inject
+  var greeter: Greeter = uninitialized
+
+  @Test
+  def testGreeter(): Unit =
+    assertEquals("Hello", greeter.greet)
+''',
+            (Language.JAVA)  : '''\
+package example.micronaut;
+
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.Test;
+import org.springframework.stereotype.Component;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+@MicronautTest
+class GreeterTest {
+
+    @Inject
+    Greeter greeter;
+
+    @Test
+    void testGreeter() {
+        assertEquals("Hello", greeter.greet());
+    }
+
+    @Component
+    static class Greeter {
+        String greet() {
+            return "Hello";
+        }
+    }
+}
+''',
+            (Language.KOTLIN): '''\
+package example.micronaut
+
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest
+import jakarta.inject.Inject
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.springframework.stereotype.Component
+
+@Component
+class Greeter {
+    fun greet() = "Hello"
+}
+
+@MicronautTest
+class GreeterTest {
+
+    @Inject
+    lateinit var greeter: Greeter
+
+    @Test
+    fun testGreeter() {
+        assertEquals("Hello", greeter.greet())
+    }
+}
+''']
+
+    void setupSpec() {
+        beanContext.registerSingleton(Feature, new SpringAnnotationsInTests())
+    }
 
     @Override
     String getTempDirectoryPrefix() {
@@ -81,6 +170,22 @@ class NewBuildToolsSpec extends CommandSpec {
                 [Language.JAVA, Language.KOTLIN, Language.GROOVY].collect { [it, BuildTool.MILL] }
     }
 
+    void 'an annotation processor that only the tests have runs for #lang with #buildTool'(Language lang, BuildTool buildTool) {
+        given: 'a bean of the tests, which needs the processor for the Spring annotations'
+        generateProject(lang, buildTool, [SpringAnnotationsInTests.NAME])
+        new File(dir, lang.getTestSourcePath("/example/micronaut/GreeterTest")).text = GREETER_TESTS[lang]
+
+        when:
+        String output = executeBuild(buildTool, "test")
+
+        then:
+        buildSucceeded(buildTool, output)
+
+        where:
+        [lang, buildTool] << SCALA_BUILD_TOOLS.collect { [Language.SCALA, it] } +
+                [Language.JAVA, Language.KOTLIN].collect { [it, BuildTool.MILL] }
+    }
+
     private static String testAndPackage(BuildTool buildTool) {
         switch (buildTool) {
             case BuildTool.SBT:
@@ -100,6 +205,29 @@ class NewBuildToolsSpec extends CommandSpec {
                 return new File(dir, "out/assembly.dest/out.jar").exists()
             default:
                 return new File(dir, "build/libs/foo-0.1-all.jar").exists()
+        }
+    }
+
+    /**
+     * Adds a processor and the annotations that it reads to the tests, but not to the application.
+     */
+    private static class SpringAnnotationsInTests implements Feature {
+        static final String NAME = "spring-annotations-in-tests"
+
+        @Override
+        String getName() {
+            NAME
+        }
+
+        @Override
+        boolean supports(ApplicationType applicationType) {
+            true
+        }
+
+        @Override
+        void apply(GeneratorContext generatorContext) {
+            generatorContext.addDependency(Dependency.builder().groupId("io.micronaut.spring").artifactId("micronaut-spring-annotation").testAnnotationProcessor())
+            generatorContext.addDependency(Dependency.builder().groupId("org.springframework").artifactId("spring-context").test())
         }
     }
 }

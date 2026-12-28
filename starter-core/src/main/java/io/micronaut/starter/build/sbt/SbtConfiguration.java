@@ -35,6 +35,11 @@ public enum SbtConfiguration implements Ordered {
      * A configuration that the generated build defines. The Micronaut compiler plugin reads it.
      */
     ANNOTATION_PROCESSOR("AnnotationProcessor"),
+    /**
+     * A configuration that the generated build defines if the tests have annotation processors that the application
+     * doesn't have. It extends the one of the application.
+     */
+    TEST_ANNOTATION_PROCESSOR("TestAnnotationProcessor"),
     COMPILE(null),
     PROVIDED("Provided"),
     RUNTIME("Runtime"),
@@ -69,7 +74,7 @@ public enum SbtConfiguration implements Ordered {
     public static Optional<SbtConfiguration> of(@NonNull Scope scope) {
         List<Phase> phases = scope.getPhases();
         if (scope.getSource() == Source.TEST) {
-            return Optional.of(phases.contains(Phase.ANNOTATION_PROCESSING) ? ANNOTATION_PROCESSOR : TEST);
+            return Optional.of(phases.contains(Phase.ANNOTATION_PROCESSING) ? TEST_ANNOTATION_PROCESSOR : TEST);
         }
         if (phases.contains(Phase.ANNOTATION_PROCESSING)) {
             return Optional.of(ANNOTATION_PROCESSOR);

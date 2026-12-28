@@ -59,8 +59,8 @@ class ScalaSpec extends ApplicationContextSpec implements CommandOutputFixture {
 
         where:
         buildTool               || classpath
-        BuildTool.GRADLE_KOTLIN || "classpath += configurations.annotationProcessor.get()"
-        BuildTool.GRADLE        || "classpath += configurations.annotationProcessor\n"
+        BuildTool.GRADLE_KOTLIN || "classpath += options.annotationProcessorPath!!\n"
+        BuildTool.GRADLE        || "classpath += options.annotationProcessorPath\n"
     }
 
     void 'a native image initializes the Scala library at build time with #buildTool'(BuildTool buildTool, String file) {
@@ -76,6 +76,18 @@ class ScalaSpec extends ApplicationContextSpec implements CommandOutputFixture {
         buildTool               || file
         BuildTool.GRADLE_KOTLIN || 'build.gradle.kts'
         BuildTool.GRADLE        || 'build.gradle'
+    }
+
+    void 'the scala feature is not for an application in #language'(Language language) {
+        when:
+        generate(ApplicationType.DEFAULT, new Options(language, language.defaults.test, BuildTool.GRADLE), ['scala'])
+
+        then:
+        IllegalArgumentException e = thrown()
+        e.message.contains("Feature scala does not support language $language.")
+
+        where:
+        language << [Language.JAVA, Language.KOTLIN, Language.GROOVY]
     }
 
     void 'Gradle, sbt and Mill are the build tools for Scala'() {

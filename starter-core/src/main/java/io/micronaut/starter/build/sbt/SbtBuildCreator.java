@@ -26,6 +26,8 @@ import org.jspecify.annotations.NonNull;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Creates the content of an sbt build.
@@ -42,10 +44,9 @@ public class SbtBuildCreator {
      */
     @NonNull
     public SbtBuild create(@NonNull GeneratorContext generatorContext, @NonNull List<Repository> repositories) {
-        List<SbtDependency> dependencies = SbtDependency.listOf(generatorContext)
+        Map<Boolean, List<SbtDependency>> dependencies = SbtDependency.listOf(generatorContext)
                 .stream()
-                .filter(dependency -> dependency.getConfiguration() != SbtConfiguration.COMPILER_PLUGIN)
-                .toList();
+                .collect(Collectors.partitioningBy(dependency -> dependency.getConfiguration() == SbtConfiguration.COMPILER_PLUGIN));
         List<SbtPlugin> plugins = generatorContext.getBuildPlugins()
                 .stream()
                 .filter(SbtPlugin.class::isInstance)
@@ -58,7 +59,8 @@ public class SbtBuildCreator {
         return new SbtBuild(Scala.scalaVersion(generatorContext),
                 VersionInfo.getMicronautVersion(),
                 Scala.compilerPlugin(generatorContext).getVersion(),
-                dependencies,
+                dependencies.get(false),
+                dependencies.get(true),
                 plugins,
                 additionalRepositories);
     }

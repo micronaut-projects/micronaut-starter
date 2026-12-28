@@ -24,6 +24,7 @@ import io.micronaut.starter.build.Repository;
 import io.micronaut.starter.build.dependencies.Coordinate;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
+import io.micronaut.starter.build.dependencies.Phase;
 import io.micronaut.starter.build.dependencies.Scope;
 import io.micronaut.starter.build.dependencies.Source;
 import io.micronaut.starter.feature.build.mill.Mill;
@@ -68,6 +69,7 @@ public class MillBuildCreator {
         List<Dependency> dependencies = new ArrayList<>(generatorContext.removeDuplicates(
                 generatorContext.getDependencies(), generatorContext.getLanguage(), generatorContext.getBuildTool()));
         dependencies.addAll(beanDefinitionProcessors(generatorContext.getLanguage()));
+        List<MillDependencies> testDependencies = dependencies(generatorContext, dependencies, Source.TEST);
         List<Repository> additionalRepositories = repositories.stream()
                 .filter(repository -> !(repository instanceof MavenCentral) && !(repository instanceof MavenLocal))
                 .toList();
@@ -77,10 +79,10 @@ public class MillBuildCreator {
                 generatorContext.getFeatures().mainClass().orElse(null),
                 dependencies.stream().filter(Dependency::isPom).map(MillDependency::new).sorted(Coordinate.COMPARATOR).toList(),
                 dependencies(generatorContext, dependencies, Source.MAIN),
-                dependencies(generatorContext, dependencies, Source.TEST),
+                testDependencies,
                 testModule(generatorContext.getTestFramework()),
                 additionalRepositories,
-                micronautModule(generatorContext, additionalRepositories).render());
+                micronautModule(generatorContext, additionalRepositories, hasAnnotationProcessors(testDependencies)).render());
     }
 
     @NonNull
@@ -88,23 +90,49 @@ public class MillBuildCreator {
         Language language = generatorContext.getLanguage();
         Map<MillTask, Set<MillDependency>> dependenciesByTask = new EnumMap<>(MillTask.class);
         for (Dependency dependency : dependencies) {
-            // The Micronaut module of the build adds the compiler plugin
-            if (dependency.isPom() || dependency.getScope().equals(Scope.SCALA_COMPILER_PLUGIN)) {
+            if (dependency.isPom() || isAddedByMicronautModule(dependency)) {
                 continue;
             }
             MillTask task = MillTask.of(dependency.getScope(), language)
                     .orElseThrow(() -> new IllegalArgumentException("Cannot map the dependency scope: [%s] of %s to a Mill task"
                             .formatted(dependency.getScope().getPhases(), dependency.getArtifactId())));
-            boolean sharedWithTests = task == MillTask.ANNOTATION_PROCESSORS || task == MillTask.KOTLIN_SYMBOL_PROCESSORS;
-            Source dependencySource = sharedWithTests ? Source.MAIN : dependency.getScope().getSource();
-            if (dependencySource == source) {
-                dependenciesByTask.computeIfAbsent(task, k -> new TreeSet<>(Coordinate.COMPARATOR)).add(new MillDependency(dependency));
+            if (dependency.getScope().getSource() == source && !(isInheritedByTests(task) && isInMain(dependency, dependencies))) {
+                dependenciesByTask.computeIfAbsent(task, k -> new TreeSet<>(Coordinate.COMPARATOR)).add(task == MillTask.SCALA_COMPILER_PLUGINS
+                        ? new MillDependency(dependency, Scala.scalaVersion(generatorContext))
+                        : new MillDependency(dependency));
             }
         }
         return Arrays.stream(MillTask.values())
                 .filter(dependenciesByTask::containsKey)
-                .map(task -> new MillDependencies(task, List.copyOf(dependenciesByTask.get(task))))
+                .map(task -> new MillDependencies(task,
+                        task == MillTask.SCALA_COMPILER_PLUGINS || source == Source.TEST && isInheritedByTests(task),
+                        List.copyOf(dependenciesByTask.get(task))))
                 .toList();
+    }
+
+    private static boolean isAddedByMicronautModule(Dependency dependency) {
+        return dependency.getScope().equals(Scope.SCALA_COMPILER_PLUGIN)
+                && MicronautDependencyUtils.GROUP_ID_MICRONAUT_SCALA.equals(dependency.getGroupId());
+    }
+
+    /**
+     * @param task A task
+     * @return Whether the tests start with the dependencies that the application lists in the task
+     */
+    private static boolean isInheritedByTests(MillTask task) {
+        return task == MillTask.ANNOTATION_PROCESSORS || task == MillTask.KOTLIN_SYMBOL_PROCESSORS;
+    }
+
+    private static boolean isInMain(Dependency testDependency, List<Dependency> dependencies) {
+        return testDependency.getScope().getSource() == Source.TEST && dependencies.stream().anyMatch(dependency ->
+                dependency.getScope().getSource() == Source.MAIN
+                        && dependency.getScope().getPhases().contains(Phase.ANNOTATION_PROCESSING)
+                        && dependency.getGroupId().equals(testDependency.getGroupId())
+                        && dependency.getArtifactId().equals(testDependency.getArtifactId()));
+    }
+
+    private static boolean hasAnnotationProcessors(List<MillDependencies> dependencies) {
+        return dependencies.stream().anyMatch(d -> d.task() == MillTask.ANNOTATION_PROCESSORS);
     }
 
     /**
@@ -147,7 +175,7 @@ public class MillBuildCreator {
             }
             case GROOVY -> versions.put("groovyVersion", VersionInfo.getDependencyVersion("groovy").getValue());
             case SCALA -> {
-                versions.put("scalaVersion", Scala.scalaVersion(generatorContext));
+                versions.put(MillDependency.SCALA_VERSION, Scala.scalaVersion(generatorContext));
                 versions.put(MillDependency.MICRONAUT_SCALA_VERSION, Scala.compilerPlugin(generatorContext).getVersion());
             }
             default -> throw unsupported(generatorContext.getLanguage());
@@ -167,11 +195,11 @@ public class MillBuildCreator {
     }
 
     @NonNull
-    private static RockerModel micronautModule(GeneratorContext generatorContext, List<Repository> repositories) {
+    private static RockerModel micronautModule(GeneratorContext generatorContext, List<Repository> repositories, boolean testAnnotationProcessors) {
         Project project = generatorContext.getProject();
         String targetJdk = generatorContext.getFeatures().getTargetJdk();
         return switch (generatorContext.getLanguage()) {
-            case JAVA -> javaMicronautModule.template(project, repositories, targetJdk);
+            case JAVA -> javaMicronautModule.template(project, repositories, targetJdk, testAnnotationProcessors);
             case KOTLIN -> kotlinMicronautModule.template(project, repositories, targetJdk, generatorContext.isFeaturePresent(JpaFeature.class));
             case GROOVY -> groovyMicronautModule.template(repositories, targetJdk);
             case SCALA -> scalaMicronautModule.template(repositories, targetJdk);

@@ -34,11 +34,30 @@ public final class MillDependency extends DependencyCoordinate {
      * The name of the task that returns the version of Kotlin in the generated build.
      */
     public static final String KOTLIN_VERSION = "kotlinVersion";
+    /**
+     * The name of the task that returns the version of Scala in the generated build.
+     */
+    public static final String SCALA_VERSION = "scalaVersion";
 
     private static final String KOTLIN_VERSION_PROPERTY = "${kotlinVersion}";
 
+    private final String artifact;
+
     public MillDependency(@NonNull Dependency dependency) {
         super(dependency);
+        this.artifact = dependency.getArtifactId();
+    }
+
+    /**
+     * @param compilerPlugin A plugin of the Scala compiler
+     * @param scalaVersion The version of Scala, which is part of the artifact ID of most compiler plugins
+     */
+    public MillDependency(@NonNull Dependency compilerPlugin, @NonNull String scalaVersion) {
+        super(compilerPlugin);
+        String artifactId = compilerPlugin.getArtifactId();
+        this.artifact = artifactId.endsWith("_" + scalaVersion)
+                ? artifactId.substring(0, artifactId.length() - scalaVersion.length()) + "${" + SCALA_VERSION + "()}"
+                : artifactId;
     }
 
     /**
@@ -46,7 +65,7 @@ public final class MillDependency extends DependencyCoordinate {
      */
     @NonNull
     public String toSnippet() {
-        StringBuilder snippet = new StringBuilder("mvn\"").append(getGroupId()).append(':').append(getArtifactId());
+        StringBuilder snippet = new StringBuilder("mvn\"").append(getGroupId()).append(':').append(artifact);
         if (getVersion() != null) {
             snippet.append(':').append(version());
         }

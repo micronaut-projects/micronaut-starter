@@ -11,9 +11,12 @@ val micronautScalaVersion = "@sbtBuild.micronautScalaVersion()"
 
 // The Micronaut compiler plugin reads the annotation processors from the compile classpath
 val AnnotationProcessor = config("annotationProcessor").hide
+@if (sbtBuild.hasTestAnnotationProcessors()) {
+val TestAnnotationProcessor = config("testAnnotationProcessor").extend(AnnotationProcessor).hide
+}
 
 lazy val root = (project in file("."))
-  .configs(AnnotationProcessor)
+  .configs(AnnotationProcessor@(sbtBuild.hasTestAnnotationProcessors() ? ", TestAnnotationProcessor" : ""))
   .settings(
     name := "@project.getName()",
     organization := "@project.getPackageName()",
@@ -31,9 +34,11 @@ lazy val root = (project in file("."))
 }
       "com.github.sbt.junit" % "jupiter-interface" % JupiterKeys.jupiterVersion.value % Test
     ),
-    addCompilerPlugin(("io.micronaut.scala" % "micronaut-inject-scala" % micronautScalaVersion).cross(CrossVersion.full)),
+@for (SbtDependency compilerPlugin : sbtBuild.compilerPlugins()) {
+    @compilerPlugin.toCompilerPluginSnippet(sbtBuild.scalaVersion()),
+}
     Compile / managedClasspath ++= Classpaths.managedJars(AnnotationProcessor, classpathTypes.value, update.value, fileConverter.value),
-    Test / managedClasspath ++= Classpaths.managedJars(AnnotationProcessor, classpathTypes.value, update.value, fileConverter.value),
+    Test / managedClasspath ++= Classpaths.managedJars(@(sbtBuild.hasTestAnnotationProcessors() ? "TestAnnotationProcessor" : "AnnotationProcessor"), classpathTypes.value, update.value, fileConverter.value),
 
 @if (features.mainClass().isPresent()) {
     Compile / mainClass := Some("@features.mainClass().get()"),

@@ -46,8 +46,8 @@ abstract class DependencyListVerifier implements BuildTestVerifier {
 
     @Override
     boolean hasTestAnnotationProcessor(String groupId, String artifactId) {
-        // The tests run the annotation processors of the application
-        hasAnnotationProcessor(groupId, artifactId)
+        // The tests also run the annotation processors of the application
+        hasDependency(groupId, artifactId, Scope.TEST_ANNOTATION_PROCESSOR) || hasAnnotationProcessor(groupId, artifactId)
     }
 
     @Override
@@ -77,7 +77,11 @@ abstract class DependencyListVerifier implements BuildTestVerifier {
 
     @Override
     boolean hasDependency(String groupId, String artifactId, String scope, String version, boolean isProperty) {
-        declared.any { it.groupId == groupId && it.artifactId == artifactId && it.configuration == scope && (isProperty || it.version == version) }
+        declared.any {
+            // A dependency without a version has the one of the bill of materials, whatever the name of its property
+            it.groupId == groupId && it.artifactId == artifactId && it.configuration == scope &&
+                    (isProperty ? (it.version == null && it.versionName == null) || it.versionName == version : it.version == version)
+        }
     }
 
     @Override
@@ -128,7 +132,10 @@ abstract class DependencyListVerifier implements BuildTestVerifier {
         String configuration
         String groupId
         String artifactId
+        /** The literal version, or {@code null} if the bill of materials or a value of the build defines it. */
         String version
+        /** The name of the value or task of the build that holds the version. */
+        String versionName
         boolean bom
         List<String> exclusions
     }

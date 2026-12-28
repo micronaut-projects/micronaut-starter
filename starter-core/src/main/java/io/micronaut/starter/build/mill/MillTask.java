@@ -29,6 +29,7 @@ import java.util.Optional;
  * @since 5.3.0
  */
 public enum MillTask {
+    SCALA_COMPILER_PLUGINS("scalacPluginMvnDeps"),
     ANNOTATION_PROCESSORS("annotationProcessorsMvnDeps"),
     KOTLIN_SYMBOL_PROCESSORS("kotlinSymbolProcessors"),
     DEPENDENCIES("mvnDeps"),
@@ -50,9 +51,6 @@ public enum MillTask {
     }
 
     /**
-     * Unlike the annotation processors of the application, those of the tests are not in a task of their own. The tests
-     * run the processors of the application.
-     *
      * @param scope The scope of a dependency
      * @param language The language of the application
      * @return The task for the scope in the application or in its tests, depending on the source of the scope, or an
@@ -63,6 +61,9 @@ public enum MillTask {
         List<Phase> phases = scope.getPhases();
         if (phases.contains(Phase.ANNOTATION_PROCESSING)) {
             return Optional.of(annotationProcessorTask(language));
+        }
+        if (phases.contains(Phase.SCALA_COMPILER_PLUGIN)) {
+            return Optional.of(SCALA_COMPILER_PLUGINS);
         }
         if (phases.contains(Phase.COMPILATION)) {
             return Optional.of(phases.contains(Phase.RUNTIME) ? DEPENDENCIES : COMPILE_ONLY_DEPENDENCIES);

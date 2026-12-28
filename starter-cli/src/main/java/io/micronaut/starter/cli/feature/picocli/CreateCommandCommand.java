@@ -37,6 +37,7 @@ import io.micronaut.starter.template.RenderResult;
 import io.micronaut.starter.template.RockerTemplate;
 import io.micronaut.starter.template.TemplateRenderer;
 import jakarta.inject.Inject;
+import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Parameters;
 
@@ -61,6 +62,7 @@ public class CreateCommandCommand extends CodeGenCommand {
     protected final PicocliJunit junit;
     protected final PicocliSpock spock;
     protected final PicocliKoTest koTest;
+    @Nullable
     protected final PicocliScalaApplication scalaApplication;
 
     /**
@@ -89,7 +91,7 @@ public class CreateCommandCommand extends CodeGenCommand {
      * @param javaApplication The template for Java
      * @param groovyApplication The template for Groovy
      * @param kotlinApplication The template for Kotlin
-     * @param scalaApplication The template for Scala
+     * @param scalaApplication The template for Scala, or {@code null} if it is disabled
      * @param junit The tests for JUnit
      * @param spock The tests for Spock
      * @param koTest The tests for Kotest
@@ -100,7 +102,7 @@ public class CreateCommandCommand extends CodeGenCommand {
                                 PicocliJavaApplication javaApplication,
                                 PicocliGroovyApplication groovyApplication,
                                 PicocliKotlinApplication kotlinApplication,
-                                PicocliScalaApplication scalaApplication,
+                                @Nullable PicocliScalaApplication scalaApplication,
                                 PicocliJunit junit,
                                 PicocliSpock spock,
                                 PicocliKoTest koTest) {
@@ -133,6 +135,9 @@ public class CreateCommandCommand extends CodeGenCommand {
         } else if (config.getSourceLanguage() == KOTLIN) {
             renderResult = templateRenderer.render(kotlinApplication.getTemplate(project), overwrite);
         } else if (config.getSourceLanguage() == SCALA) {
+            if (scalaApplication == null) {
+                throw new IllegalStateException("Cannot create a command for a Scala application because the template for it is disabled");
+            }
             renderResult = templateRenderer.render(scalaApplication.getTemplate(project), overwrite);
         }
 

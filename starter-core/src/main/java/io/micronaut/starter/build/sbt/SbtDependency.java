@@ -81,6 +81,20 @@ public final class SbtDependency extends DependencyCoordinate {
     }
 
     /**
+     * @param scalaVersion The version of Scala
+     * @return The Scala expression that adds the dependency as a compiler plugin
+     */
+    @NonNull
+    public String toCompilerPluginSnippet(@NonNull String scalaVersion) {
+        String scalaVersionSuffix = "_" + scalaVersion;
+        if (!getArtifactId().endsWith(scalaVersionSuffix)) {
+            return "addCompilerPlugin(" + quote(getGroupId()) + " % " + quote(getArtifactId()) + " % " + version() + ")";
+        }
+        String name = getArtifactId().substring(0, getArtifactId().length() - scalaVersionSuffix.length());
+        return "addCompilerPlugin((" + quote(getGroupId()) + " % " + quote(name) + " % " + version() + ").cross(CrossVersion.full))";
+    }
+
+    /**
      * @param generatorContext The generator context
      * @return The dependencies of the project
      */
@@ -94,9 +108,13 @@ public final class SbtDependency extends DependencyCoordinate {
         // The tests see everything the application sees, also the provided dependencies, so sbt needs each module once
         Map<String, SbtDependency> modules = new LinkedHashMap<>();
         for (SbtDependency dependency : dependencies) {
-            boolean separateClasspath = dependency.configuration == SbtConfiguration.ANNOTATION_PROCESSOR || dependency.configuration == SbtConfiguration.COMPILER_PLUGIN;
-            String module = dependency.getGroupId() + ':' + dependency.getArtifactId();
-            modules.putIfAbsent(separateClasspath ? dependency.configuration + ":" + module : module, dependency);
+            String classpath = switch (dependency.configuration) {
+                // The tests also run the annotation processors of the application
+                case ANNOTATION_PROCESSOR, TEST_ANNOTATION_PROCESSOR -> "annotation processors:";
+                case COMPILER_PLUGIN -> "compiler plugins:";
+                default -> "";
+            };
+            modules.putIfAbsent(classpath + dependency.getGroupId() + ':' + dependency.getArtifactId(), dependency);
         }
         return List.copyOf(modules.values());
     }

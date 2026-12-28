@@ -33,6 +33,7 @@ class MillBuildTestVerifier extends DependencyListVerifier {
     private static final String BOM = "bomMvnDeps"
     private static final Pattern TASK = ~/^\s*def (\w+)(?:: [^=]+)? =/
     private static final Pattern DEPENDENCY = ~/mvn"([\w.\-]+):+([\w.\-]+)(?::([^"]+))?"/
+    private static final Pattern VERSION_NAME = ~/\$\{?(\w+)(?:\(\))?\}?/
     private static final Pattern EXCLUSION = ~/\.exclude\("([^"]+)" -> "([^"]+)"\)/
 
     private final Language language
@@ -40,6 +41,14 @@ class MillBuildTestVerifier extends DependencyListVerifier {
     MillBuildTestVerifier(String template, Language language) {
         super(template, declared(template))
         this.language = language
+    }
+
+    @Override
+    boolean hasTestAnnotationProcessor(String groupId, String artifactId) {
+        // The Groovy compiler reads the processors from the compile classpath, which the tests don't share with the application
+        language == Language.GROOVY
+                ? hasDependency(groupId, artifactId, Scope.TEST_ANNOTATION_PROCESSOR)
+                : super.hasTestAnnotationProcessor(groupId, artifactId)
     }
 
     @Override
@@ -69,7 +78,10 @@ class MillBuildTestVerifier extends DependencyListVerifier {
                 while (exclusion.find()) {
                     exclusions << (exclusion.group(1) + ':' + exclusion.group(2))
                 }
-                result << new Declared(prefix + task, matcher.group(1), matcher.group(2), matcher.group(3), task == BOM, exclusions)
+                String version = matcher.group(3)
+                Matcher name = VERSION_NAME.matcher(version ?: "")
+                String versionName = name.matches() ? name.group(1) : null
+                result << new Declared(prefix + task, matcher.group(1), matcher.group(2), versionName ? null : version, versionName, task == BOM, exclusions)
             }
         }
         result

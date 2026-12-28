@@ -30,7 +30,7 @@ object `package` extends MicronautModule {
 
 }
 @for (MillDependencies dependencies : millBuild.dependencies()) {
-  def @dependencies.task().getTaskName() = Seq(
+  @dependencies.toDefinition()Seq(
 @for ((ForIterator i, MillDependency dependency) : dependencies.dependencies()) {
     @dependency.toSnippet()@(i.last() ? "" : ",")
 }
@@ -39,7 +39,7 @@ object `package` extends MicronautModule {
 }
   object test extends MicronautTests, @millBuild.testModule() {
 @for ((ForIterator j, MillDependencies dependencies) : millBuild.testDependencies()) {
-    def @dependencies.task().getTaskName() = Seq(
+    @dependencies.toDefinition()Seq(
 @for ((ForIterator i, MillDependency dependency) : dependencies.dependencies()) {
       @dependency.toSnippet()@(i.last() ? "" : ",")
 }

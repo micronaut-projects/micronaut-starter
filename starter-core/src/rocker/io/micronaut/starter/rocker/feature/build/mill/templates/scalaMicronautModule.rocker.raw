@@ -19,7 +19,9 @@ trait MicronautModule extends SbtModule { outer =>
   def compileClasspath = Task { super.compileClasspath() ++ annotationProcessorsResolvedMvnDeps() }
 
   trait MicronautTests extends SbtTests {
-    def compileClasspath = Task { super.compileClasspath() ++ outer.annotationProcessorsResolvedMvnDeps() }
+    def annotationProcessorsMvnDeps = outer.annotationProcessorsMvnDeps()
+
+    def compileClasspath = Task { super.compileClasspath() ++ annotationProcessorsResolvedMvnDeps() }
 
     // The tests of an application share its ports and resources
     def testParallelism = false

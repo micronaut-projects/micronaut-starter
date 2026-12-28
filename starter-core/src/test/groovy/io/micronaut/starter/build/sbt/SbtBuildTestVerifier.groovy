@@ -54,7 +54,8 @@ class SbtBuildTestVerifier extends DependencyListVerifier {
                     exclusions << (exclusion.group(1) + ':' + exclusion.group(2))
                 }
                 result << new Declared(matcher.group(5) ?: SbtConfiguration.COMPILE.name(),
-                        matcher.group(1), matcher.group(2), matcher.group(3) ?: matcher.group(4), line.contains(".pomOnly()"), exclusions)
+                        matcher.group(1), matcher.group(2), matcher.group(3) == "*" ? null : matcher.group(3), matcher.group(4),
+                        line.contains(".pomOnly()"), exclusions)
             }
         }
         result
