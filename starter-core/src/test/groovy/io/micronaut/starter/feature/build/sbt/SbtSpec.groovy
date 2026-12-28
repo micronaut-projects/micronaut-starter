@@ -180,6 +180,28 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         "plugin_3"             || 'addCompilerPlugin(("com.example" % "plugin_3" % "1.0").exclude("com.example", "excluded")),'
     }
 
+    void 'the build adds another compiler plugin of Micronaut Scala with the version #version'(String version, String expected) {
+        given:
+        def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))
+
+        when:
+        context.addDependency(Dependency.builder()
+                .groupId("io.micronaut.scala")
+                .artifactId("micronaut-other-plugin_" + Scala.scalaVersion(context))
+                .version(version ?: Scala.compilerPlugin(context).version)
+                .scope(Scope.SCALA_COMPILER_PLUGIN))
+        String build = build(context)
+
+        then:
+        build.contains('addCompilerPlugin(("io.micronaut.scala" % "micronaut-other-plugin" % ' + expected + ').cross(CrossVersion.full)),')
+        build.contains('addCompilerPlugin(("io.micronaut.scala" % "micronaut-inject-scala" % micronautScalaVersion).cross(CrossVersion.full)),')
+
+        where:
+        version  || expected
+        null     || 'micronautScalaVersion'
+        "99.0.0" || '"99.0.0"'
+    }
+
     void 'the version of a dependency is the value of the build that holds it'() {
         when:
         String build = new BuildBuilder(beanContext, BuildTool.SBT).render()

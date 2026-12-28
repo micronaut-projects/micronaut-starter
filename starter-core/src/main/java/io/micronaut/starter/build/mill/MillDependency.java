@@ -15,10 +15,13 @@
  */
 package io.micronaut.starter.build.mill;
 
+import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.DependencyCoordinate;
-import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
+import io.micronaut.starter.build.dependencies.Scope;
+import io.micronaut.starter.feature.lang.scala.Scala;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A dependency in {@code build.mill}.
@@ -42,22 +45,17 @@ public final class MillDependency extends DependencyCoordinate {
     private static final String KOTLIN_VERSION_PROPERTY = "${kotlinVersion}";
 
     private final String artifact;
-
-    public MillDependency(@NonNull Dependency dependency) {
-        super(dependency);
-        this.artifact = dependency.getArtifactId();
-    }
+    @Nullable
+    private final String versionExpression;
 
     /**
-     * @param compilerPlugin A plugin of the Scala compiler
-     * @param scalaVersion The version of Scala, which is part of the artifact ID of most compiler plugins
+     * @param generatorContext The generator context
+     * @param dependency The dependency
      */
-    public MillDependency(@NonNull Dependency compilerPlugin, @NonNull String scalaVersion) {
-        super(compilerPlugin);
-        String artifactId = compilerPlugin.getArtifactId();
-        this.artifact = artifactId.endsWith("_" + scalaVersion)
-                ? artifactId.substring(0, artifactId.length() - scalaVersion.length()) + "${" + SCALA_VERSION + "()}"
-                : artifactId;
+    public MillDependency(@NonNull GeneratorContext generatorContext, @NonNull Dependency dependency) {
+        super(dependency);
+        this.artifact = artifact(generatorContext, dependency);
+        this.versionExpression = versionExpression(generatorContext, dependency);
     }
 
     /**
@@ -66,8 +64,8 @@ public final class MillDependency extends DependencyCoordinate {
     @NonNull
     public String toSnippet() {
         StringBuilder snippet = new StringBuilder("mvn\"").append(getGroupId()).append(':').append(artifact);
-        if (getVersion() != null) {
-            snippet.append(':').append(version());
+        if (versionExpression != null) {
+            snippet.append(':').append(versionExpression);
         }
         snippet.append('"');
         if (getExclusions() != null) {
@@ -78,14 +76,24 @@ public final class MillDependency extends DependencyCoordinate {
         return snippet.toString();
     }
 
-    @NonNull
-    private String version() {
-        if (MicronautDependencyUtils.GROUP_ID_MICRONAUT_SCALA.equals(getGroupId())) {
+    private static String artifact(GeneratorContext generatorContext, Dependency dependency) {
+        String artifactId = dependency.getArtifactId();
+        if (!Scope.SCALA_COMPILER_PLUGIN.equals(dependency.getScope())) {
+            return artifactId;
+        }
+        // The version of Scala is part of the artifact ID of most compiler plugins
+        String scalaVersion = Scala.scalaVersion(generatorContext);
+        return artifactId.endsWith("_" + scalaVersion)
+                ? artifactId.substring(0, artifactId.length() - scalaVersion.length()) + "${" + SCALA_VERSION + "()}"
+                : artifactId;
+    }
+
+    @Nullable
+    private static String versionExpression(GeneratorContext generatorContext, Dependency dependency) {
+        String version = dependency.getVersion();
+        if (Scala.isMicronautScalaVersion(generatorContext, dependency)) {
             return "$" + MICRONAUT_SCALA_VERSION;
         }
-        if (KOTLIN_VERSION_PROPERTY.equals(getVersion())) {
-            return "${" + KOTLIN_VERSION + "()}";
-        }
-        return getVersion();
+        return KOTLIN_VERSION_PROPERTY.equals(version) ? "${" + KOTLIN_VERSION + "()}" : version;
     }
 }

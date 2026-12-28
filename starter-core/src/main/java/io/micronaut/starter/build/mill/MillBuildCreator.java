@@ -77,7 +77,7 @@ public class MillBuildCreator {
                 imports(generatorContext.getLanguage()),
                 versions(generatorContext),
                 generatorContext.getFeatures().mainClass().orElse(null),
-                dependencies.stream().filter(Dependency::isPom).map(MillDependency::new).sorted(Coordinate.COMPARATOR).toList(),
+                dependencies.stream().filter(Dependency::isPom).map(dependency -> new MillDependency(generatorContext, dependency)).sorted(Coordinate.COMPARATOR).toList(),
                 dependencies(generatorContext, dependencies, Source.MAIN),
                 testDependencies,
                 testModule(generatorContext.getTestFramework()),
@@ -97,9 +97,7 @@ public class MillBuildCreator {
                     .orElseThrow(() -> new IllegalArgumentException("Cannot map the dependency scope: [%s] of %s to a Mill task"
                             .formatted(dependency.getScope().getPhases(), dependency.getArtifactId())));
             if (dependency.getScope().getSource() == source && !(isInheritedByTests(task) && isInMain(dependency, dependencies))) {
-                dependenciesByTask.computeIfAbsent(task, k -> new TreeSet<>(Coordinate.COMPARATOR)).add(task == MillTask.SCALA_COMPILER_PLUGINS
-                        ? new MillDependency(dependency, Scala.scalaVersion(generatorContext))
-                        : new MillDependency(dependency));
+                dependenciesByTask.computeIfAbsent(task, k -> new TreeSet<>(Coordinate.COMPARATOR)).add(new MillDependency(generatorContext, dependency));
             }
         }
         return Arrays.stream(MillTask.values())

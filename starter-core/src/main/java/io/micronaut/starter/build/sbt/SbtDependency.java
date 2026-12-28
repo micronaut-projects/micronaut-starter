@@ -20,7 +20,7 @@ import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.dependencies.Coordinate;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.DependencyCoordinate;
-import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
+import io.micronaut.starter.feature.lang.scala.Scala;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Comparator;
@@ -45,9 +45,15 @@ public final class SbtDependency extends DependencyCoordinate {
             .thenComparing(Coordinate.COMPARATOR);
 
     private final SbtConfiguration configuration;
+    private final String versionExpression;
 
-    public SbtDependency(@NonNull Dependency dependency) {
+    /**
+     * @param generatorContext The generator context
+     * @param dependency The dependency
+     */
+    public SbtDependency(@NonNull GeneratorContext generatorContext, @NonNull Dependency dependency) {
         super(dependency);
+        this.versionExpression = versionExpression(generatorContext, dependency);
         this.configuration = SbtConfiguration.of(dependency.getScope())
                 .orElseThrow(() -> new IllegalArgumentException("Cannot map the dependency scope: [%s] of %s to an sbt configuration"
                         .formatted(dependency.getScope().getPhases(), dependency.getArtifactId())));
@@ -63,7 +69,7 @@ public final class SbtDependency extends DependencyCoordinate {
      */
     @NonNull
     public String toSnippet() {
-        String module = quote(getGroupId()) + " % " + quote(getArtifactId()) + " % " + version();
+        String module = quote(getGroupId()) + " % " + quote(getArtifactId()) + " % " + versionExpression;
         if (isPom()) {
             return "(" + module + ").pomOnly()";
         }
@@ -83,7 +89,7 @@ public final class SbtDependency extends DependencyCoordinate {
         String scalaVersionSuffix = "_" + scalaVersion;
         boolean crossVersion = getArtifactId().endsWith(scalaVersionSuffix);
         String name = crossVersion ? getArtifactId().substring(0, getArtifactId().length() - scalaVersionSuffix.length()) : getArtifactId();
-        String module = quote(getGroupId()) + " % " + quote(name) + " % " + version();
+        String module = quote(getGroupId()) + " % " + quote(name) + " % " + versionExpression;
         String modifiers = (crossVersion ? ".cross(CrossVersion.full)" : "") + exclusions();
         return "addCompilerPlugin(" + (modifiers.isEmpty() ? module : "(" + module + ")" + modifiers) + ")";
     }
@@ -96,7 +102,7 @@ public final class SbtDependency extends DependencyCoordinate {
     public static List<SbtDependency> listOf(@NonNull GeneratorContext generatorContext) {
         List<SbtDependency> dependencies = generatorContext.removeDuplicates(generatorContext.getDependencies(), generatorContext.getLanguage(), generatorContext.getBuildTool())
                 .stream()
-                .map(SbtDependency::new)
+                .map(dependency -> new SbtDependency(generatorContext, dependency))
                 .sorted(COMPARATOR)
                 .toList();
         // The tests see everything the application sees, also the provided dependencies, so sbt needs each module once
@@ -126,12 +132,12 @@ public final class SbtDependency extends DependencyCoordinate {
     }
 
     @NonNull
-    private String version() {
-        if (getVersion() == null) {
+    private static String versionExpression(GeneratorContext generatorContext, Dependency dependency) {
+        if (dependency.getVersion() == null) {
             // The version that the bill of materials defines
             return quote("*");
         }
-        return MicronautDependencyUtils.GROUP_ID_MICRONAUT_SCALA.equals(getGroupId()) ? MICRONAUT_SCALA_VERSION : quote(getVersion());
+        return Scala.isMicronautScalaVersion(generatorContext, dependency) ? MICRONAUT_SCALA_VERSION : quote(dependency.getVersion());
     }
 
     @NonNull

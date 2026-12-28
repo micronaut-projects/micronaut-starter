@@ -166,7 +166,7 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
         "plugin_3"             || 'mvn"com.example:plugin_3:1.0"'
     }
 
-    void 'the build adds another compiler plugin of Micronaut Scala'() {
+    void 'the build adds another compiler plugin of Micronaut Scala with the version #version'(String version, String expected) {
         given:
         GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.MILL))
 
@@ -174,14 +174,19 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
         context.addDependency(Dependency.builder()
                 .groupId("io.micronaut.scala")
                 .artifactId("micronaut-other-plugin_" + Scala.scalaVersion(context))
-                .version(Scala.compilerPlugin(context).version)
+                .version(version ?: Scala.compilerPlugin(context).version)
                 .scope(Scope.SCALA_COMPILER_PLUGIN)
                 .exclude(Dependency.builder().groupId("com.example").artifactId("excluded").build()))
         String build = build(context)
 
         then:
-        build.contains('  def scalacPluginMvnDeps = super.scalacPluginMvnDeps() ++ Seq(\n    mvn"io.micronaut.scala:micronaut-other-plugin_${scalaVersion()}:$micronautScalaVersion".exclude("com.example" -> "excluded")\n  )\n')
-        build.count("micronaut-inject-scala_") == 1
+        build.contains('  def scalacPluginMvnDeps = super.scalacPluginMvnDeps() ++ Seq(\n    mvn"io.micronaut.scala:micronaut-other-plugin_${scalaVersion()}:' + expected + '".exclude("com.example" -> "excluded")\n  )\n')
+        build.count('mvn"io.micronaut.scala:micronaut-inject-scala_${scalaVersion()}:$micronautScalaVersion"') == 1
+
+        where:
+        version  || expected
+        null     || '$micronautScalaVersion'
+        "99.0.0" || '99.0.0'
     }
 
     void 'the version of a dependency is the member of the build that holds it'() {
