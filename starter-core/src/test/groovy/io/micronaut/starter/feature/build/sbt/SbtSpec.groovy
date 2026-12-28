@@ -238,14 +238,12 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
             ordered.getDependencies() >> others + dependencies
             ordered
         }
+        // The case that only the tests ask for a version is in a test of its own
+        List<List<String>> versions = [["1.0", null], ["1.0", "1.0"]] + (first.source == second.source ? [[null, "1.0"]] : [])
 
         expect: 'the same for each order and also if only one of them has a version'
-        [[null, "1.0"], ["1.0", null], ["1.0", "1.0"]].every { versions ->
-            List<Dependency> both = [shared(first, versions[0]), shared(second, versions[1])]
-            if (first.source != second.source && !versions[0]) {
-                // The application keeps the version of the platform, and the tests cannot have another one
-                return true
-            }
+        versions.every { firstVersion, secondVersion ->
+            List<Dependency> both = [shared(first, firstVersion), shared(second, secondVersion)]
             [both, both.reverse()].every { dependencies ->
                 List<SbtDependency> listed = SbtDependency.listOf(withDependencies(dependencies)).findAll { it.artifactId == "shared" }
                 assert listed*.configuration == expected
@@ -267,6 +265,37 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         Scope.COMPILE_ONLY      | Scope.TEST              | [SbtConfiguration.PROVIDED]
         Scope.COMPILE_ONLY      | Scope.TEST_RUNTIME      | [SbtConfiguration.PROVIDED]
         Scope.RUNTIME           | Scope.TEST              | [SbtConfiguration.RUNTIME]
+    }
+
+    void 'the tests cannot ask for a version if the application has the one of the platform with the scopes #main.phases and #test.phases'(Scope main, Scope test) {
+        given:
+        def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))
+        List<Dependency> others = context.dependencies.toList()
+        Dependency application = Dependency.builder().groupId("com.example").artifactId("shared").scope(main).build()
+        Dependency tests = Dependency.builder().groupId("com.example").artifactId("shared").version("1.0").scope(test).build()
+        Closure<String> failure = { List<Dependency> dependencies ->
+            def ordered = Spy(context)
+            ordered.getDependencies() >> others + dependencies
+            try {
+                SbtDependency.listOf(ordered)
+                null
+            } catch (IllegalArgumentException e) {
+                e.message
+            }
+        }
+
+        expect:
+        [[application, tests], [tests, application]].every {
+            failure(it) == "The features need com.example:shared with the version 1.0 and with the version of the Micronaut platform, but the build can only have one of them"
+        }
+
+        where:
+        main                       | test
+        Scope.COMPILE              | Scope.TEST
+        Scope.COMPILE              | Scope.TEST_RUNTIME
+        Scope.COMPILE_ONLY         | Scope.TEST
+        Scope.RUNTIME              | Scope.TEST
+        Scope.ANNOTATION_PROCESSOR | Scope.TEST_ANNOTATION_PROCESSOR
     }
 
     void 'the tests get what only the application excludes for the scopes #main.phases and #test.phases'(Scope main, Scope test, List<String> testExclusions, List<List> expected) {

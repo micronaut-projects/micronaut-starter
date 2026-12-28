@@ -284,14 +284,12 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
         Closure<Map<MillTask, String>> listed = { List<MillDependencies> dependencies ->
             dependencies.collectEntries { task -> [task.task(), task.dependencies().findAll { it.artifactId == "shared" }*.version.join(",")] }.findAll { it.value }
         }
+        // The case that only the tests ask for a version is in a test of its own
+        List<List<String>> versions = [["1.0", null], ["1.0", "1.0"]] + (first.source == second.source ? [[null, "1.0"]] : [])
 
         expect: 'the same for each order and also if only one of them has a version'
-        [[null, "1.0"], ["1.0", null], ["1.0", "1.0"]].every { versions ->
-            List<Dependency> both = [shared(first, versions[0]), shared(second, versions[1])]
-            if (first.source != second.source && !versions[0]) {
-                // The application keeps the version of the platform, whatever the tests ask for
-                return true
-            }
+        versions.every { firstVersion, secondVersion ->
+            List<Dependency> both = [shared(first, firstVersion), shared(second, secondVersion)]
             [both, both.reverse()].every { dependencies ->
                 MillBuild build = beanContext.getBean(MillBuildCreator).create(withDependencies(dependencies), [])
                 assert listed(build.dependencies()) == application
@@ -330,6 +328,42 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
         then:
         build.dependencies().find { it.task() == MillTask.ANNOTATION_PROCESSORS }.dependencies().find { it.artifactId == "shared" }.version == "1.0"
         build.dependencies().find { it.task() == MillTask.RUNTIME_ONLY_DEPENDENCIES }.dependencies().find { it.artifactId == "shared" }.version == "2.0"
+    }
+
+    void 'only the tests have the version that they ask for with the scopes #main.phases and #test.phases'(Scope main, Scope test, String task, String testTask) {
+        given:
+        GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.MILL))
+        List<Dependency> others = context.dependencies.toList()
+        Dependency application = Dependency.builder().groupId("com.example").artifactId("shared").scope(main).build()
+        Dependency tests = Dependency.builder().groupId("com.example").artifactId("shared").version("1.0").scope(test).build()
+        Closure<String> buildWith = { List<Dependency> dependencies ->
+            GeneratorContext ordered = Spy(context)
+            ordered.getDependencies() >> others + dependencies
+            build(ordered)
+        }
+        Closure<List<String>> tasks = { String module, String dependency ->
+            (module =~ /def (\w+) = [^=]*?\Q${dependency}\E/).collect { it[1] }
+        }
+
+        expect:
+        [[application, tests], [tests, application]].every { dependencies ->
+            String build = buildWith(dependencies)
+            String ofApplication = build.substring(0, build.indexOf("object test"))
+            String ofTests = build.substring(build.indexOf("object test"))
+            assert tasks(ofApplication, 'mvn"com.example:shared"') == [task]
+            assert tasks(ofTests, 'mvn"com.example:shared:1.0"') == [testTask]
+            assert build.count("com.example:shared") == 2
+            true
+        }
+
+        where:
+        main               | test                    | task             | testTask
+        Scope.COMPILE      | Scope.TEST              | "mvnDeps"        | "mvnDeps"
+        Scope.COMPILE      | Scope.TEST_COMPILE_ONLY | "mvnDeps"        | "compileMvnDeps"
+        Scope.COMPILE      | Scope.TEST_RUNTIME      | "mvnDeps"        | "runMvnDeps"
+        Scope.COMPILE_ONLY | Scope.TEST              | "compileMvnDeps" | "mvnDeps"
+        Scope.COMPILE_ONLY | Scope.TEST_RUNTIME      | "compileMvnDeps" | "runMvnDeps"
+        Scope.RUNTIME      | Scope.TEST              | "runMvnDeps"     | "mvnDeps"
     }
 
     void 'the tests get what only the application excludes for the scopes #main.phases and #test.phases'(Scope main, Scope test, List<String> testExclusions, int listed) {
