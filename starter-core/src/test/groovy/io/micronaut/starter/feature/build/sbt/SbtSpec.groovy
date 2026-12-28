@@ -194,13 +194,23 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         Closure<Dependency.Builder> shared = { String version ->
             Dependency.builder().groupId("com.example").artifactId("shared_3").version(version).scope(scope)
         }
-        Dependency excluded = Dependency.builder().groupId("com.example").artifactId("excluded").build()
+        Closure<Dependency> module = { String artifactId -> Dependency.builder().groupId("com.example").artifactId(artifactId).build() }
+        Dependency a = module("a")
+        Dependency b = module("b")
 
         expect: 'the version of the only one that asks for one'
         [[shared(null), shared("1.0")], [shared("1.0"), shared(null)]].every { listed(it)*.version == ["1.0"] }
 
         and: 'nothing excluded that one of them needs'
-        [[shared("1.0").exclude(excluded), shared("1.0")], [shared("1.0"), shared("1.0").exclude(excluded)]].every { listed(it)*.exclusions == [null] }
+        [[shared("1.0").exclude(a), shared("1.0")], [shared("1.0"), shared("1.0").exclude(a)],
+         [shared("1.0").exclude(a), shared("1.0").exclude(b)], [shared("1.0").exclude(b), shared("1.0").exclude(a)]].every {
+            listed(it).size() == 1 && !listed(it)[0].exclusions
+        }
+
+        and: 'what both of them exclude, also if only one has a version'
+        [[shared(null).exclude(a).exclude(b), shared("1.0").exclude(b)], [shared("1.0").exclude(b), shared(null).exclude(a).exclude(b)]].every {
+            listed(it)*.version == ["1.0"] && listed(it)[0].exclusions*.artifactId == ["b"]
+        }
 
         and: 'the same message for two versions'
         [[shared("2.0"), shared("1.0")], [shared("1.0"), shared("2.0")]].every {
@@ -214,6 +224,34 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
 
         where:
         scope << [Scope.ANNOTATION_PROCESSOR, Scope.SCALA_COMPILER_PLUGIN, Scope.TEST_ANNOTATION_PROCESSOR, Scope.COMPILE]
+    }
+
+    void 'the tests get what only the application excludes for the scopes #main.phases and #test.phases'(Scope main, Scope test, List<String> testExclusions, List<List> expected) {
+        given:
+        def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))
+        Closure<Dependency.Builder> shared = { Scope scope, String version, List<String> exclusions ->
+            Dependency.Builder builder = Dependency.builder().groupId("com.example").artifactId("shared_3").version(version).scope(scope)
+            exclusions.each { builder.exclude(Dependency.builder().groupId("com.example").artifactId(it).build()) }
+            builder
+        }
+
+        when:
+        context.addDependency(shared(main, "1.0", ["a"]))
+        context.addDependency(shared(test, null, testExclusions))
+        List<SbtDependency> listed = SbtDependency.listOf(context).findAll { it.artifactId == "shared_3" }
+
+        then:
+        listed.collect { [it.configuration, it.version, it.exclusions*.artifactId ?: []] } == expected
+
+        where:
+        main                       | test                            | testExclusions | expected
+        Scope.COMPILE              | Scope.TEST                      | []             | [[SbtConfiguration.COMPILE, "1.0", ["a"]], [SbtConfiguration.TEST, "1.0", []]]
+        Scope.COMPILE              | Scope.TEST                      | ["b"]          | [[SbtConfiguration.COMPILE, "1.0", ["a"]], [SbtConfiguration.TEST, "1.0", ["b"]]]
+        Scope.COMPILE              | Scope.TEST                      | ["a"]          | [[SbtConfiguration.COMPILE, "1.0", ["a"]]]
+        Scope.COMPILE              | Scope.TEST                      | ["a", "b"]     | [[SbtConfiguration.COMPILE, "1.0", ["a"]]]
+        Scope.ANNOTATION_PROCESSOR | Scope.TEST_ANNOTATION_PROCESSOR | []             | [[SbtConfiguration.ANNOTATION_PROCESSOR, "1.0", ["a"]], [SbtConfiguration.TEST_ANNOTATION_PROCESSOR, "1.0", []]]
+        Scope.ANNOTATION_PROCESSOR | Scope.TEST_ANNOTATION_PROCESSOR | ["b"]          | [[SbtConfiguration.ANNOTATION_PROCESSOR, "1.0", ["a"]], [SbtConfiguration.TEST_ANNOTATION_PROCESSOR, "1.0", ["b"]]]
+        Scope.ANNOTATION_PROCESSOR | Scope.TEST_ANNOTATION_PROCESSOR | ["a"]          | [[SbtConfiguration.ANNOTATION_PROCESSOR, "1.0", ["a"]]]
     }
 
     void 'the build adds the compiler plugin #artifactId of a feature'(String artifactId, String expected) {

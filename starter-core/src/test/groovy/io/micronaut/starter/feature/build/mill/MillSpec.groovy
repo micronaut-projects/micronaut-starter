@@ -232,7 +232,9 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
         Closure<Dependency.Builder> shared = { String version ->
             Dependency.builder().groupId("com.example").artifactId("shared_3").version(version).scope(scope)
         }
-        Dependency excluded = Dependency.builder().groupId("com.example").artifactId("excluded").build()
+        Closure<Dependency> module = { String artifactId -> Dependency.builder().groupId("com.example").artifactId(artifactId).build() }
+        Dependency a = module("a")
+        Dependency b = module("b")
 
         expect: 'the version of the only one that asks for one'
         [[shared(null), shared("1.0")], [shared("1.0"), shared(null)]].every {
@@ -240,8 +242,14 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
         }
 
         and: 'nothing excluded that one of them needs'
-        [[shared("1.0").exclude(excluded), shared("1.0")], [shared("1.0"), shared("1.0").exclude(excluded)]].every {
+        [[shared("1.0").exclude(a), shared("1.0")], [shared("1.0"), shared("1.0").exclude(a)],
+         [shared("1.0").exclude(a), shared("1.0").exclude(b)], [shared("1.0").exclude(b), shared("1.0").exclude(a)]].every {
             buildWith(it).count('mvn"com.example:shared_3') == 1 && !buildWith(it).contains("exclude(")
+        }
+
+        and: 'what both of them exclude, also if only one has a version'
+        [[shared(null).exclude(a).exclude(b), shared("1.0").exclude(b)], [shared("1.0").exclude(b), shared(null).exclude(a).exclude(b)]].every {
+            buildWith(it).count('mvn"com.example:shared_3') == 1 && buildWith(it).contains('mvn"com.example:shared_3:1.0".exclude("com.example" -> "b")')
         }
 
         and: 'the same message for two versions'
@@ -256,6 +264,38 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
 
         where:
         scope << [Scope.ANNOTATION_PROCESSOR, Scope.SCALA_COMPILER_PLUGIN, Scope.TEST_ANNOTATION_PROCESSOR, Scope.COMPILE]
+    }
+
+    void 'the tests get what only the application excludes for the scopes #main.phases and #test.phases'(Scope main, Scope test, List<String> testExclusions, int listed) {
+        given:
+        GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.MILL))
+        Closure<Dependency.Builder> shared = { Scope scope, String version, List<String> exclusions ->
+            Dependency.Builder builder = Dependency.builder().groupId("com.example").artifactId("shared_3").version(version).scope(scope)
+            exclusions.each { builder.exclude(Dependency.builder().groupId("com.example").artifactId(it).build()) }
+            builder
+        }
+
+        when:
+        context.addDependency(shared(main, "1.0", ["a"]))
+        context.addDependency(shared(test, null, testExclusions))
+        String build = build(context)
+        String application = build.substring(0, build.indexOf("object test"))
+        String tests = build.substring(build.indexOf("object test"))
+
+        then:
+        application.count('mvn"com.example:shared_3:1.0".exclude("com.example" -> "a")') == 1
+        tests.count('mvn"com.example:shared_3:1.0"') == listed
+        !tests.contains('"com.example" -> "a"')
+
+        where:
+        main                        | test                             | testExclusions | listed
+        Scope.COMPILE               | Scope.TEST                       | []             | 1
+        Scope.COMPILE               | Scope.TEST                       | ["b"]          | 1
+        Scope.COMPILE               | Scope.TEST                       | ["a"]          | 0
+        Scope.COMPILE               | Scope.TEST                       | ["a", "b"]     | 0
+        Scope.ANNOTATION_PROCESSOR  | Scope.TEST_ANNOTATION_PROCESSOR  | []             | 1
+        Scope.ANNOTATION_PROCESSOR  | Scope.TEST_ANNOTATION_PROCESSOR  | ["b"]          | 1
+        Scope.ANNOTATION_PROCESSOR  | Scope.TEST_ANNOTATION_PROCESSOR  | ["a"]          | 0
     }
 
     void 'the tests cannot have another version of the Micronaut compiler plugin'() {

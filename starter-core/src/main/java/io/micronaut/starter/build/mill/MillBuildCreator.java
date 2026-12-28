@@ -24,7 +24,7 @@ import io.micronaut.starter.build.Repository;
 import io.micronaut.starter.build.dependencies.Coordinate;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
-import io.micronaut.starter.build.dependencies.ModuleVersions;
+import io.micronaut.starter.build.dependencies.ModuleDependencies;
 import io.micronaut.starter.build.dependencies.Source;
 import io.micronaut.starter.feature.build.mill.Mill;
 import io.micronaut.starter.feature.database.JpaFeature;
@@ -42,11 +42,10 @@ import org.jspecify.annotations.NonNull;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Creates the content of a Mill build.
@@ -65,7 +64,7 @@ public class MillBuildCreator {
      */
     @NonNull
     public MillBuild create(@NonNull GeneratorContext generatorContext, @NonNull List<Repository> repositories) {
-        List<Dependency> dependencies = new ArrayList<>(ModuleVersions.preferredFirst(generatorContext));
+        List<Dependency> dependencies = new ArrayList<>(ModuleDependencies.of(generatorContext));
         dependencies.addAll(beanDefinitionProcessors(generatorContext.getLanguage()));
         List<MillDependencies> testDependencies = dependencies(generatorContext, dependencies, Source.TEST);
         List<Repository> additionalRepositories = repositories.stream()
@@ -86,7 +85,7 @@ public class MillBuildCreator {
     @NonNull
     private static List<MillDependencies> dependencies(GeneratorContext generatorContext, List<Dependency> dependencies, Source source) {
         Language language = generatorContext.getLanguage();
-        Map<MillTask, Map<String, MillDependency>> dependenciesByTask = new EnumMap<>(MillTask.class);
+        Map<MillTask, List<MillDependency>> dependenciesByTask = new EnumMap<>(MillTask.class);
         for (Dependency dependency : dependencies) {
             if (dependency.isPom()) {
                 continue;
@@ -97,48 +96,35 @@ public class MillBuildCreator {
             if (dependency.getScope().getSource() != source) {
                 continue;
             }
-            Optional<? extends Coordinate> inherited = inherited(generatorContext, dependencies, dependency, task);
-            if (inherited.isPresent()) {
-                ModuleVersions.requireSameVersion(inherited.get(), dependency);
-                continue;
-            }
-            MillDependency listed = dependenciesByTask.computeIfAbsent(task, k -> new HashMap<>())
-                    .putIfAbsent(module(dependency), new MillDependency(generatorContext, dependency));
-            if (listed != null) {
-                ModuleVersions.requireSameVersion(listed, dependency);
+            List<Coordinate> listed = Stream.concat(
+                            inherited(generatorContext, dependencies, dependency, task),
+                            dependenciesByTask.getOrDefault(task, List.of()).stream())
+                    .filter(coordinate -> ModuleDependencies.name(coordinate).equals(ModuleDependencies.name(dependency)))
+                    .toList();
+            if (!ModuleDependencies.isCovered(listed, dependency)) {
+                dependenciesByTask.computeIfAbsent(task, k -> new ArrayList<>()).add(new MillDependency(generatorContext, dependency));
             }
         }
         return Arrays.stream(MillTask.values())
                 .filter(dependenciesByTask::containsKey)
                 .map(task -> new MillDependencies(task,
                         task == MillTask.SCALA_COMPILER_PLUGINS || source == Source.TEST && isInheritedByTests(task),
-                        dependenciesByTask.get(task).values().stream().sorted(Coordinate.COMPARATOR).toList()))
+                        dependenciesByTask.get(task).stream().sorted(Coordinate.COMPARATOR).toList()))
                 .toList();
     }
 
     /**
-     * @return The dependency on the same module that the task has already, because the Micronaut module of the build adds
-     * it, or because the tests start with the dependencies of the application
+     * @return The dependencies that the task has already, because the Micronaut module of the build adds them, or because
+     * the tests start with the dependencies of the application
      */
-    private static Optional<? extends Coordinate> inherited(GeneratorContext generatorContext, List<Dependency> dependencies, Dependency dependency, MillTask task) {
-        if (task == MillTask.SCALA_COMPILER_PLUGINS) {
-            Coordinate compilerPlugin = Scala.compilerPlugin(generatorContext);
-            if (module(compilerPlugin).equals(module(dependency))) {
-                return Optional.of(compilerPlugin);
-            }
-        }
+    private static Stream<Coordinate> inherited(GeneratorContext generatorContext, List<Dependency> dependencies, Dependency dependency, MillTask task) {
+        Stream<Coordinate> micronaut = task == MillTask.SCALA_COMPILER_PLUGINS ? Stream.of(Scala.compilerPlugin(generatorContext)) : Stream.empty();
         if (dependency.getScope().getSource() != Source.TEST || !isInheritedByTests(task)) {
-            return Optional.empty();
+            return micronaut;
         }
-        return dependencies.stream()
+        return Stream.concat(micronaut, dependencies.stream()
                 .filter(main -> main.getScope().getSource() == Source.MAIN
-                        && MillTask.of(main.getScope(), generatorContext.getLanguage()).filter(task::equals).isPresent()
-                        && module(main).equals(module(dependency)))
-                .findFirst();
-    }
-
-    private static String module(Coordinate coordinate) {
-        return coordinate.getGroupId() + ':' + coordinate.getArtifactId();
+                        && MillTask.of(main.getScope(), generatorContext.getLanguage()).filter(task::equals).isPresent()));
     }
 
     /**

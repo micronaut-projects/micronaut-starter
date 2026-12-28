@@ -20,10 +20,11 @@ import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.dependencies.Coordinate;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.DependencyCoordinate;
-import io.micronaut.starter.build.dependencies.ModuleVersions;
+import io.micronaut.starter.build.dependencies.ModuleDependencies;
 import io.micronaut.starter.feature.lang.scala.Scala;
 import org.jspecify.annotations.NonNull;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -101,13 +102,14 @@ public final class SbtDependency extends DependencyCoordinate {
      */
     @NonNull
     public static List<SbtDependency> listOf(@NonNull GeneratorContext generatorContext) {
-        List<SbtDependency> dependencies = ModuleVersions.preferredFirst(generatorContext)
+        List<SbtDependency> dependencies = ModuleDependencies.of(generatorContext)
                 .stream()
                 .map(dependency -> new SbtDependency(generatorContext, dependency))
                 .sorted(Comparator.comparing(SbtDependency::getConfiguration))
                 .toList();
-        // The tests see everything the application sees, also the provided dependencies, so sbt needs each module once
-        Map<String, SbtDependency> modules = new LinkedHashMap<>();
+        // The tests see everything the application sees, also the provided dependencies, so sbt needs each module once,
+        // unless the application excludes something that the tests need
+        Map<String, List<SbtDependency>> modules = new LinkedHashMap<>();
         for (SbtDependency dependency : dependencies) {
             String classpath = switch (dependency.configuration) {
                 // The tests also run the annotation processors of the application
@@ -115,12 +117,12 @@ public final class SbtDependency extends DependencyCoordinate {
                 case COMPILER_PLUGIN -> "compiler plugins:";
                 default -> "";
             };
-            SbtDependency listed = modules.putIfAbsent(classpath + dependency.getGroupId() + ':' + dependency.getArtifactId(), dependency);
-            if (listed != null) {
-                ModuleVersions.requireSameVersion(listed, dependency);
+            List<SbtDependency> listed = modules.computeIfAbsent(classpath + ModuleDependencies.name(dependency), k -> new ArrayList<>());
+            if (!ModuleDependencies.isCovered(listed, dependency)) {
+                listed.add(dependency);
             }
         }
-        return modules.values().stream().sorted(COMPARATOR).toList();
+        return modules.values().stream().flatMap(List::stream).sorted(COMPARATOR).toList();
     }
 
     @NonNull
