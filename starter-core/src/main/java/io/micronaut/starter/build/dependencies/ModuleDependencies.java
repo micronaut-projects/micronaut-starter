@@ -17,14 +17,17 @@ package io.micronaut.starter.build.dependencies;
 
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.starter.application.generator.GeneratorContext;
+import io.micronaut.starter.options.Language;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -42,38 +45,36 @@ public final class ModuleDependencies {
     }
 
     /**
-     * The dependencies of the application on a module have the same version and exclude only what all of them exclude,
-     * and so do those of the tests. Dependencies that take any version get the version that another one asks for.
+     * The dependencies of the application on a module become one, and so do those of the tests. It covers all the phases
+     * that they cover, has the version that one of them asks for, and excludes only what all of them exclude. The tests
+     * have no dependency of their own if the one of the application gives them the same.
      *
      * @param generatorContext The generator context
-     * @return The dependencies of the project, without duplicates
+     * @return The dependencies of the project
      * @throws IllegalArgumentException if the application or the tests need two versions of a module
      */
     @NonNull
     public static List<Dependency> of(@NonNull GeneratorContext generatorContext) {
         Map<Module, List<Dependency>> declarations = generatorContext.getDependencies().stream()
+                .map(dependency -> generatorContext.getLanguage() == Language.GROOVY ? onCompileClasspath(dependency) : dependency)
+                .sorted(Dependency.COMPARATOR)
                 .collect(Collectors.groupingBy(Module::of, LinkedHashMap::new, Collectors.toList()));
         List<Dependency> dependencies = new ArrayList<>();
-        // removeDuplicates leaves out a dependency of the tests that the application has too, whatever it excludes
-        List<Dependency> testsNeedMore = new ArrayList<>();
         declarations.forEach((module, sameModule) -> {
-            List<Dependency> application = module.source() == Source.TEST ? declarations.getOrDefault(module.inApplication(), List.of()) : List.of();
-            String version = version(sameModule);
-            if (version == null) {
-                version = version(application);
+            Dependency dependency = merge(sameModule);
+            List<Dependency> inApplication = module.source() == Source.TEST ? declarations.get(module.inApplication()) : null;
+            if (inApplication != null) {
+                Dependency application = merge(inApplication);
+                if (dependency.getVersion() == null) {
+                    dependency = dependency.with(dependency.getScope(), application.getVersion(), dependency.getExclusions());
+                }
+                if (isInherited(application, dependency)) {
+                    return;
+                }
             }
-            Set<String> exclusions = commonExclusions(sameModule);
-            boolean needMore = !application.isEmpty() && !exclusions.containsAll(commonExclusions(application));
-            for (Dependency dependency : sameModule) {
-                (needMore ? testsNeedMore : dependencies).add(dependency.with(version, dependency.getExclusions() == null ? null : dependency.getExclusions()
-                        .stream()
-                        .filter(exclusion -> exclusions.contains(name(exclusion)))
-                        .toList()));
-            }
+            dependencies.add(dependency);
         });
-        List<Dependency> result = new ArrayList<>(removeDuplicates(generatorContext, dependencies));
-        result.addAll(removeDuplicates(generatorContext, testsNeedMore));
-        return result.stream().sorted(Dependency.COMPARATOR).toList();
+        return dependencies.stream().sorted(Dependency.COMPARATOR).toList();
     }
 
     /**
@@ -96,8 +97,42 @@ public final class ModuleDependencies {
         return coordinate.getGroupId() + ':' + coordinate.getArtifactId();
     }
 
-    private static List<Dependency> removeDuplicates(GeneratorContext generatorContext, List<Dependency> dependencies) {
-        return generatorContext.removeDuplicates(dependencies, generatorContext.getLanguage(), generatorContext.getBuildTool());
+    /**
+     * The Groovy compiler reads the AST transformations and the visitors from the compile classpath.
+     */
+    private static Dependency onCompileClasspath(Dependency dependency) {
+        Scope scope = dependency.getScope();
+        if (!scope.getPhases().contains(Phase.ANNOTATION_PROCESSING)) {
+            return dependency;
+        }
+        return Dependency.of(dependency, scope.getSource() == Source.TEST ? Scope.TEST_COMPILE_ONLY : Scope.COMPILE_ONLY);
+    }
+
+    private static Dependency merge(List<Dependency> sameModule) {
+        Dependency first = sameModule.get(0);
+        Set<String> exclusions = commonExclusions(sameModule);
+        return first.with(scope(first, sameModule), version(sameModule), first.getExclusions() == null ? null : first.getExclusions().stream()
+                .filter(exclusion -> exclusions.contains(name(exclusion)))
+                .sorted(Comparator.comparing(ModuleDependencies::name))
+                .toList());
+    }
+
+    private static Scope scope(Dependency first, List<Dependency> sameModule) {
+        Scope scope = first.getScope();
+        if (sameModule.stream().allMatch(dependency -> scope.getPhases().containsAll(dependency.getScope().getPhases()))) {
+            return scope;
+        }
+        // One feature needs the module only to compile, and another one only at runtime
+        return scope.getSource() == Source.TEST ? Scope.TEST : Scope.COMPILE;
+    }
+
+    /**
+     * @return Whether the tests can compile and run with the dependency of the application instead of their own
+     */
+    private static boolean isInherited(Dependency application, Dependency test) {
+        return application.getScope().getPhases().containsAll(Scope.COMPILE.getPhases())
+                && Objects.equals(application.getVersion(), test.getVersion())
+                && isCovered(List.of(application), test);
     }
 
     @Nullable

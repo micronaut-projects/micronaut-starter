@@ -226,6 +226,49 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         scope << [Scope.ANNOTATION_PROCESSOR, Scope.SCALA_COMPILER_PLUGIN, Scope.TEST_ANNOTATION_PROCESSOR, Scope.COMPILE]
     }
 
+    void 'a module has every phase that a feature needs for #first.source #first.phases and #second.source #second.phases'(Scope first, Scope second, List<SbtConfiguration> expected) {
+        given:
+        def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))
+        List<Dependency> others = context.dependencies.toList()
+        Closure<Dependency> shared = { Scope scope, String version ->
+            Dependency.builder().groupId("com.example").artifactId("shared").version(version).scope(scope).build()
+        }
+        Closure withDependencies = { List<Dependency> dependencies ->
+            def ordered = Spy(context)
+            ordered.getDependencies() >> others + dependencies
+            ordered
+        }
+
+        expect: 'the same for each order and also if only one of them has a version'
+        [[null, "1.0"], ["1.0", null], ["1.0", "1.0"]].every { versions ->
+            List<Dependency> both = [shared(first, versions[0]), shared(second, versions[1])]
+            if (first.source != second.source && !versions[0]) {
+                // The application keeps the version of the platform, and the tests cannot have another one
+                return true
+            }
+            [both, both.reverse()].every { dependencies ->
+                List<SbtDependency> listed = SbtDependency.listOf(withDependencies(dependencies)).findAll { it.artifactId == "shared" }
+                assert listed*.configuration == expected
+                assert listed.every { it.version == "1.0" }
+                true
+            }
+        }
+
+        where:
+        first                   | second                  | expected
+        Scope.COMPILE_ONLY      | Scope.RUNTIME           | [SbtConfiguration.COMPILE]
+        Scope.COMPILE_ONLY      | Scope.COMPILE           | [SbtConfiguration.COMPILE]
+        Scope.COMPILE_ONLY      | Scope.API               | [SbtConfiguration.COMPILE]
+        Scope.RUNTIME           | Scope.COMPILE           | [SbtConfiguration.COMPILE]
+        Scope.COMPILE_ONLY      | Scope.COMPILE_ONLY      | [SbtConfiguration.PROVIDED]
+        Scope.RUNTIME           | Scope.RUNTIME           | [SbtConfiguration.RUNTIME]
+        Scope.TEST_COMPILE_ONLY | Scope.TEST_RUNTIME      | [SbtConfiguration.TEST]
+        Scope.COMPILE           | Scope.TEST              | [SbtConfiguration.COMPILE]
+        Scope.COMPILE_ONLY      | Scope.TEST              | [SbtConfiguration.PROVIDED]
+        Scope.COMPILE_ONLY      | Scope.TEST_RUNTIME      | [SbtConfiguration.PROVIDED]
+        Scope.RUNTIME           | Scope.TEST              | [SbtConfiguration.RUNTIME]
+    }
+
     void 'the tests get what only the application excludes for the scopes #main.phases and #test.phases'(Scope main, Scope test, List<String> testExclusions, List<List> expected) {
         given:
         def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))

@@ -25,8 +25,11 @@ import io.micronaut.starter.build.dependencies.Dependency
 import io.micronaut.starter.build.dependencies.Phase
 import io.micronaut.starter.build.dependencies.Scope
 import io.micronaut.starter.build.dependencies.Source
+import io.micronaut.starter.build.mill.MillBuild
 import io.micronaut.starter.build.mill.MillBuildCreator
+import io.micronaut.starter.build.mill.MillDependencies
 import io.micronaut.starter.build.mill.MillDependency
+import io.micronaut.starter.build.mill.MillTask
 import io.micronaut.starter.feature.lang.scala.Scala
 import io.micronaut.starter.fixture.CommandOutputFixture
 import io.micronaut.starter.options.BuildTool
@@ -264,6 +267,69 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
 
         where:
         scope << [Scope.ANNOTATION_PROCESSOR, Scope.SCALA_COMPILER_PLUGIN, Scope.TEST_ANNOTATION_PROCESSOR, Scope.COMPILE]
+    }
+
+    void 'a module has every phase that a feature needs for #first.source #first.phases and #second.source #second.phases with #language'(Language language, Scope first, Scope second, Map<MillTask, String> application, Map<MillTask, String> tests) {
+        given:
+        GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(language, language.defaults.test, BuildTool.MILL))
+        List<Dependency> others = context.dependencies.toList()
+        Closure<Dependency> shared = { Scope scope, String version ->
+            Dependency.builder().groupId("com.example").artifactId("shared").version(version).scope(scope).build()
+        }
+        Closure withDependencies = { List<Dependency> dependencies ->
+            GeneratorContext ordered = Spy(context)
+            ordered.getDependencies() >> others + dependencies
+            ordered
+        }
+        Closure<Map<MillTask, String>> listed = { List<MillDependencies> dependencies ->
+            dependencies.collectEntries { task -> [task.task(), task.dependencies().findAll { it.artifactId == "shared" }*.version.join(",")] }.findAll { it.value }
+        }
+
+        expect: 'the same for each order and also if only one of them has a version'
+        [[null, "1.0"], ["1.0", null], ["1.0", "1.0"]].every { versions ->
+            List<Dependency> both = [shared(first, versions[0]), shared(second, versions[1])]
+            if (first.source != second.source && !versions[0]) {
+                // The application keeps the version of the platform, whatever the tests ask for
+                return true
+            }
+            [both, both.reverse()].every { dependencies ->
+                MillBuild build = beanContext.getBean(MillBuildCreator).create(withDependencies(dependencies), [])
+                assert listed(build.dependencies()) == application
+                assert listed(build.testDependencies()) == tests
+                true
+            }
+        }
+
+        where:
+        language        | first                      | second                          | application                                    | tests
+        Language.SCALA  | Scope.COMPILE_ONLY         | Scope.RUNTIME                   | [(MillTask.DEPENDENCIES): "1.0"]               | [:]
+        Language.SCALA  | Scope.COMPILE_ONLY         | Scope.COMPILE                   | [(MillTask.DEPENDENCIES): "1.0"]               | [:]
+        Language.SCALA  | Scope.COMPILE_ONLY         | Scope.API                       | [(MillTask.DEPENDENCIES): "1.0"]               | [:]
+        Language.SCALA  | Scope.RUNTIME              | Scope.COMPILE                   | [(MillTask.DEPENDENCIES): "1.0"]               | [:]
+        Language.SCALA  | Scope.COMPILE_ONLY         | Scope.COMPILE_ONLY              | [(MillTask.COMPILE_ONLY_DEPENDENCIES): "1.0"]  | [:]
+        Language.SCALA  | Scope.RUNTIME              | Scope.RUNTIME                   | [(MillTask.RUNTIME_ONLY_DEPENDENCIES): "1.0"]  | [:]
+        Language.SCALA  | Scope.TEST_COMPILE_ONLY    | Scope.TEST_RUNTIME              | [:]                                            | [(MillTask.DEPENDENCIES): "1.0"]
+        Language.SCALA  | Scope.COMPILE              | Scope.TEST                      | [(MillTask.DEPENDENCIES): "1.0"]               | [:]
+        Language.SCALA  | Scope.COMPILE              | Scope.TEST_COMPILE_ONLY         | [(MillTask.DEPENDENCIES): "1.0"]               | [:]
+        Language.SCALA  | Scope.COMPILE_ONLY         | Scope.TEST                      | [(MillTask.COMPILE_ONLY_DEPENDENCIES): "1.0"]  | [(MillTask.DEPENDENCIES): "1.0"]
+        Language.SCALA  | Scope.COMPILE_ONLY         | Scope.TEST_RUNTIME              | [(MillTask.COMPILE_ONLY_DEPENDENCIES): "1.0"]  | [(MillTask.RUNTIME_ONLY_DEPENDENCIES): "1.0"]
+        Language.SCALA  | Scope.RUNTIME              | Scope.TEST                      | [(MillTask.RUNTIME_ONLY_DEPENDENCIES): "1.0"]  | [(MillTask.DEPENDENCIES): "1.0"]
+        Language.GROOVY | Scope.ANNOTATION_PROCESSOR | Scope.RUNTIME                   | [(MillTask.DEPENDENCIES): "1.0"]               | [:]
+        Language.GROOVY | Scope.ANNOTATION_PROCESSOR | Scope.COMPILE_ONLY              | [(MillTask.COMPILE_ONLY_DEPENDENCIES): "1.0"]  | [:]
+    }
+
+    void 'the annotation processors of Java have a version of their own'() {
+        given:
+        GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.JAVA, TestFramework.JUNIT, BuildTool.MILL))
+
+        when:
+        context.addDependency(Dependency.builder().groupId("com.example").artifactId("shared").version("1.0").annotationProcessor())
+        context.addDependency(Dependency.builder().groupId("com.example").artifactId("shared").version("2.0").runtime())
+        MillBuild build = beanContext.getBean(MillBuildCreator).create(context, [])
+
+        then:
+        build.dependencies().find { it.task() == MillTask.ANNOTATION_PROCESSORS }.dependencies().find { it.artifactId == "shared" }.version == "1.0"
+        build.dependencies().find { it.task() == MillTask.RUNTIME_ONLY_DEPENDENCIES }.dependencies().find { it.artifactId == "shared" }.version == "2.0"
     }
 
     void 'the tests get what only the application excludes for the scopes #main.phases and #test.phases'(Scope main, Scope test, List<String> testExclusions, int listed) {

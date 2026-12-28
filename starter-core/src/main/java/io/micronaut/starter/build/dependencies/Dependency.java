@@ -225,12 +225,13 @@ public final class Dependency implements Coordinate {
     }
 
     /**
+     * @param scope The scope
      * @param version The version
      * @param exclusions The exclusions
-     * @return The dependency with another version and other exclusions
+     * @return The dependency with another scope, another version and other exclusions
      */
     @NonNull
-    Dependency with(@Nullable String version, @Nullable List<Dependency> exclusions) {
+    Dependency with(@NonNull Scope scope, @Nullable String version, @Nullable List<Dependency> exclusions) {
         return new Dependency(scope,
                 groupId,
                 artifactId,
