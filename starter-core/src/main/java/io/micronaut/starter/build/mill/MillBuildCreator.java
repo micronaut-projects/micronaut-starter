@@ -24,8 +24,6 @@ import io.micronaut.starter.build.Repository;
 import io.micronaut.starter.build.dependencies.Coordinate;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
-import io.micronaut.starter.build.dependencies.Phase;
-import io.micronaut.starter.build.dependencies.Scope;
 import io.micronaut.starter.build.dependencies.Source;
 import io.micronaut.starter.feature.build.mill.Mill;
 import io.micronaut.starter.feature.database.JpaFeature;
@@ -90,13 +88,16 @@ public class MillBuildCreator {
         Language language = generatorContext.getLanguage();
         Map<MillTask, Set<MillDependency>> dependenciesByTask = new EnumMap<>(MillTask.class);
         for (Dependency dependency : dependencies) {
-            if (dependency.isPom() || isAddedByMicronautModule(generatorContext, dependency)) {
+            if (dependency.isPom()) {
                 continue;
             }
             MillTask task = MillTask.of(dependency.getScope(), language)
                     .orElseThrow(() -> new IllegalArgumentException("Cannot map the dependency scope: [%s] of %s to a Mill task"
                             .formatted(dependency.getScope().getPhases(), dependency.getArtifactId())));
-            if (dependency.getScope().getSource() == source && !(isInheritedByTests(task) && isInMain(dependency, dependencies))) {
+            if (task == MillTask.SCALA_COMPILER_PLUGINS && isAddedByMicronautModule(generatorContext, dependency)) {
+                continue;
+            }
+            if (dependency.getScope().getSource() == source && !(isInheritedByTests(task) && isInMain(dependency, dependencies, task, language))) {
                 dependenciesByTask.computeIfAbsent(task, k -> new TreeSet<>(Coordinate.COMPARATOR)).add(new MillDependency(generatorContext, dependency));
             }
         }
@@ -109,9 +110,6 @@ public class MillBuildCreator {
     }
 
     private static boolean isAddedByMicronautModule(GeneratorContext generatorContext, Dependency dependency) {
-        if (!dependency.getScope().equals(Scope.SCALA_COMPILER_PLUGIN)) {
-            return false;
-        }
         Coordinate compilerPlugin = Scala.compilerPlugin(generatorContext);
         return dependency.getGroupId().equals(compilerPlugin.getGroupId())
                 && dependency.getArtifactId().equals(compilerPlugin.getArtifactId());
@@ -122,13 +120,13 @@ public class MillBuildCreator {
      * @return Whether the tests start with the dependencies that the application lists in the task
      */
     private static boolean isInheritedByTests(MillTask task) {
-        return task == MillTask.ANNOTATION_PROCESSORS || task == MillTask.KOTLIN_SYMBOL_PROCESSORS;
+        return task == MillTask.ANNOTATION_PROCESSORS || task == MillTask.KOTLIN_SYMBOL_PROCESSORS || task == MillTask.SCALA_COMPILER_PLUGINS;
     }
 
-    private static boolean isInMain(Dependency testDependency, List<Dependency> dependencies) {
+    private static boolean isInMain(Dependency testDependency, List<Dependency> dependencies, MillTask task, Language language) {
         return testDependency.getScope().getSource() == Source.TEST && dependencies.stream().anyMatch(dependency ->
                 dependency.getScope().getSource() == Source.MAIN
-                        && dependency.getScope().getPhases().contains(Phase.ANNOTATION_PROCESSING)
+                        && MillTask.of(dependency.getScope(), language).filter(task::equals).isPresent()
                         && dependency.getGroupId().equals(testDependency.getGroupId())
                         && dependency.getArtifactId().equals(testDependency.getArtifactId()));
     }

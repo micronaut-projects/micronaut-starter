@@ -22,7 +22,9 @@ import io.micronaut.starter.application.generator.GeneratorContext
 import io.micronaut.starter.build.BuildTestUtil
 import io.micronaut.starter.build.BuildTestVerifier
 import io.micronaut.starter.build.dependencies.Dependency
+import io.micronaut.starter.build.dependencies.Phase
 import io.micronaut.starter.build.dependencies.Scope
+import io.micronaut.starter.build.dependencies.Source
 import io.micronaut.starter.build.mill.MillBuildCreator
 import io.micronaut.starter.build.mill.MillDependency
 import io.micronaut.starter.feature.lang.scala.Scala
@@ -164,6 +166,48 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
         artifactId             || expected
         "plugin_SCALA_VERSION" || 'mvn"com.example:plugin_${scalaVersion()}:1.0"'
         "plugin_3"             || 'mvn"com.example:plugin_3:1.0"'
+    }
+
+    void 'a compiler plugin that only the tests have follows the version of Scala'() {
+        given:
+        GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.MILL))
+        Scope tests = new Scope(Source.TEST, [Phase.SCALA_COMPILER_PLUGIN], 16)
+
+        when: 'the tests also have a plugin of the application and the one of Micronaut'
+        [["only-tests", tests], ["shared", tests], ["shared", Scope.SCALA_COMPILER_PLUGIN]].each { name, scope ->
+            context.addDependency(Dependency.builder()
+                    .groupId("com.example")
+                    .artifactId(name + "_" + Scala.scalaVersion(context))
+                    .version("1.0")
+                    .scope(scope as Scope))
+        }
+        context.addDependency(Dependency.builder().lookupArtifactId(Scala.compilerPlugin(context).artifactId).scope(tests))
+        String build = build(context)
+
+        then:
+        build.contains('\n  def scalacPluginMvnDeps = super.scalacPluginMvnDeps() ++ Seq(\n    mvn"com.example:shared_${scalaVersion()}:1.0"\n  )\n')
+        build.contains('\n    def scalacPluginMvnDeps = super.scalacPluginMvnDeps() ++ Seq(\n      mvn"com.example:only-tests_${this.scalaVersion()}:1.0"\n    )\n')
+        build.count("com.example:shared_") == 1
+        build.count("micronaut-inject-scala_") == 1
+    }
+
+    void 'a dependency of the #scope.source source follows the version of Kotlin'(Scope scope, String expected) {
+        given:
+        GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.KOTLIN, TestFramework.JUNIT, BuildTool.MILL))
+
+        when:
+        context.addDependency(Dependency.builder().groupId("org.jetbrains.kotlin").artifactId("kotlin-example").version('${kotlinVersion}').scope(scope))
+        String build = build(context)
+
+        then:
+        build.contains(expected)
+        BuildTestUtil.verifier(BuildTool.MILL, Language.KOTLIN, build)
+                .hasDependency("org.jetbrains.kotlin", "kotlin-example", scope, MillDependency.KOTLIN_VERSION, true)
+
+        where:
+        scope         || expected
+        Scope.COMPILE || 'mvn"org.jetbrains.kotlin:kotlin-example:${kotlinVersion()}"'
+        Scope.TEST    || 'mvn"org.jetbrains.kotlin:kotlin-example:${this.kotlinVersion()}"'
     }
 
     void 'the build adds another compiler plugin of Micronaut Scala with the version #version'(String version, String expected) {

@@ -18,10 +18,12 @@ package io.micronaut.starter.build.mill;
 import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.DependencyCoordinate;
-import io.micronaut.starter.build.dependencies.Scope;
+import io.micronaut.starter.build.dependencies.Source;
 import io.micronaut.starter.feature.lang.scala.Scala;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Optional;
 
 /**
  * A dependency in {@code build.mill}.
@@ -78,13 +80,14 @@ public final class MillDependency extends DependencyCoordinate {
 
     private static String artifact(GeneratorContext generatorContext, Dependency dependency) {
         String artifactId = dependency.getArtifactId();
-        if (!Scope.SCALA_COMPILER_PLUGIN.equals(dependency.getScope())) {
+        Optional<MillTask> task = MillTask.of(dependency.getScope(), generatorContext.getLanguage());
+        if (task.isEmpty() || task.get() != MillTask.SCALA_COMPILER_PLUGINS) {
             return artifactId;
         }
         // The version of Scala is part of the artifact ID of most compiler plugins
         String scalaVersion = Scala.scalaVersion(generatorContext);
         return artifactId.endsWith("_" + scalaVersion)
-                ? artifactId.substring(0, artifactId.length() - scalaVersion.length()) + "${" + SCALA_VERSION + "()}"
+                ? artifactId.substring(0, artifactId.length() - scalaVersion.length()) + languageVersion(dependency, SCALA_VERSION)
                 : artifactId;
     }
 
@@ -94,6 +97,11 @@ public final class MillDependency extends DependencyCoordinate {
         if (Scala.isMicronautScalaVersion(generatorContext, dependency)) {
             return "$" + MICRONAUT_SCALA_VERSION;
         }
-        return KOTLIN_VERSION_PROPERTY.equals(version) ? "${" + KOTLIN_VERSION + "()}" : version;
+        return KOTLIN_VERSION_PROPERTY.equals(version) ? languageVersion(dependency, KOTLIN_VERSION) : version;
+    }
+
+    private static String languageVersion(Dependency dependency, String task) {
+        // The module of the tests is inside the one of the application and both have the task, so the name alone is ambiguous
+        return dependency.getScope().getSource() == Source.TEST ? "${this." + task + "()}" : "${" + task + "()}";
     }
 }

@@ -74,6 +74,10 @@ public enum SbtConfiguration implements Ordered {
     public static Optional<SbtConfiguration> of(@NonNull Scope scope) {
         List<Phase> phases = scope.getPhases();
         if (scope.getSource() == Source.TEST) {
+            if (phases.contains(Phase.SCALA_COMPILER_PLUGIN)) {
+                // sbt has one configuration for compiler plugins, which the application uses too
+                return Optional.empty();
+            }
             return Optional.of(phases.contains(Phase.ANNOTATION_PROCESSING) ? TEST_ANNOTATION_PROCESSOR : TEST);
         }
         if (phases.contains(Phase.ANNOTATION_PROCESSING)) {

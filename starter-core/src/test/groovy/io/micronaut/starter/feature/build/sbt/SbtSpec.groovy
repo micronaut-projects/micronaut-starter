@@ -22,7 +22,9 @@ import io.micronaut.starter.application.generator.GeneratorContext
 import io.micronaut.starter.build.BuildTestUtil
 import io.micronaut.starter.build.BuildTestVerifier
 import io.micronaut.starter.build.dependencies.Dependency
+import io.micronaut.starter.build.dependencies.Phase
 import io.micronaut.starter.build.dependencies.Scope
+import io.micronaut.starter.build.dependencies.Source
 import io.micronaut.starter.build.sbt.SbtBuild
 import io.micronaut.starter.build.sbt.SbtBuildCreator
 import io.micronaut.starter.build.sbt.SbtConfiguration
@@ -98,6 +100,11 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         Scope.TEST_COMPILE_ONLY        || SbtConfiguration.TEST
         Scope.TEST_RUNTIME             || SbtConfiguration.TEST
         Scope.TEST_ANNOTATION_PROCESSOR || SbtConfiguration.TEST_ANNOTATION_PROCESSOR
+    }
+
+    void 'sbt has no configuration for a compiler plugin that only the tests have'() {
+        expect: 'so the build fails to generate, instead of having the plugin as a library of the tests'
+        SbtConfiguration.of(new Scope(Source.TEST, [Phase.SCALA_COMPILER_PLUGIN], 16)).isEmpty()
     }
 
     void 'a module with the scopes #scopes is listed once, in the configuration #configuration'(List<Scope> scopes, SbtConfiguration configuration) {

@@ -33,7 +33,7 @@ class MillBuildTestVerifier extends DependencyListVerifier {
     private static final String BOM = "bomMvnDeps"
     private static final Pattern TASK = ~/^\s*def (\w+)(?:: [^=]+)? =/
     private static final Pattern DEPENDENCY = ~/mvn"([\w.\-]+):+([\w.\-]+)(?::([^"]+))?"/
-    private static final Pattern VERSION_NAME = ~/\$\{?(\w+)(?:\(\))?\}?/
+    private static final Pattern VERSION_NAME = ~/\$\{?(?:this\.)?(\w+)(?:\(\))?\}?/
     private static final Pattern EXCLUSION = ~/\.exclude\("([^"]+)" -> "([^"]+)"\)/
 
     private final Language language
