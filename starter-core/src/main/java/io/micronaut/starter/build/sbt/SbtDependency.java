@@ -101,10 +101,10 @@ public final class SbtDependency extends DependencyCoordinate {
      */
     @NonNull
     public static List<SbtDependency> listOf(@NonNull GeneratorContext generatorContext) {
-        List<SbtDependency> dependencies = generatorContext.removeDuplicates(generatorContext.getDependencies(), generatorContext.getLanguage(), generatorContext.getBuildTool())
+        List<SbtDependency> dependencies = ModuleVersions.preferredFirst(generatorContext)
                 .stream()
                 .map(dependency -> new SbtDependency(generatorContext, dependency))
-                .sorted(COMPARATOR)
+                .sorted(Comparator.comparing(SbtDependency::getConfiguration))
                 .toList();
         // The tests see everything the application sees, also the provided dependencies, so sbt needs each module once
         Map<String, SbtDependency> modules = new LinkedHashMap<>();
@@ -120,7 +120,7 @@ public final class SbtDependency extends DependencyCoordinate {
                 ModuleVersions.requireSameVersion(listed, dependency);
             }
         }
-        return List.copyOf(modules.values());
+        return modules.values().stream().sorted(COMPARATOR).toList();
     }
 
     @NonNull

@@ -182,6 +182,40 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         e.message == "The features need com.example:library with the version 2.0 and with the version of the Micronaut platform, but the build can only have one of them"
     }
 
+    void 'the order of two dependencies on a module does not matter for the scope #scope.phases'(Scope scope) {
+        given:
+        def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))
+        List<Dependency> others = context.dependencies.toList()
+        Closure<List<SbtDependency>> listed = { List<Dependency.Builder> dependencies ->
+            def ordered = Spy(context)
+            ordered.getDependencies() >> others + dependencies*.build()
+            SbtDependency.listOf(ordered).findAll { it.artifactId == "shared_3" }
+        }
+        Closure<Dependency.Builder> shared = { String version ->
+            Dependency.builder().groupId("com.example").artifactId("shared_3").version(version).scope(scope)
+        }
+        Dependency excluded = Dependency.builder().groupId("com.example").artifactId("excluded").build()
+
+        expect: 'the version of the only one that asks for one'
+        [[shared(null), shared("1.0")], [shared("1.0"), shared(null)]].every { listed(it)*.version == ["1.0"] }
+
+        and: 'nothing excluded that one of them needs'
+        [[shared("1.0").exclude(excluded), shared("1.0")], [shared("1.0"), shared("1.0").exclude(excluded)]].every { listed(it)*.exclusions == [null] }
+
+        and: 'the same message for two versions'
+        [[shared("2.0"), shared("1.0")], [shared("1.0"), shared("2.0")]].every {
+            try {
+                listed(it)
+                false
+            } catch (IllegalArgumentException e) {
+                e.message == "The features need com.example:shared_3 with the version 2.0 and with the version 1.0, but the build can only have one of them"
+            }
+        }
+
+        where:
+        scope << [Scope.ANNOTATION_PROCESSOR, Scope.SCALA_COMPILER_PLUGIN, Scope.TEST_ANNOTATION_PROCESSOR, Scope.COMPILE]
+    }
+
     void 'the build adds the compiler plugin #artifactId of a feature'(String artifactId, String expected) {
         given:
         def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))

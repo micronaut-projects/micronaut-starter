@@ -16,17 +16,44 @@
 package io.micronaut.starter.build.dependencies;
 
 import io.micronaut.core.annotation.Internal;
+import io.micronaut.starter.application.generator.GeneratorContext;
 import org.jspecify.annotations.NonNull;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+
 /**
- * Checks the versions of a module that the features need more than once, for a build that lists the module once.
+ * Chooses between the dependencies on a module that the features need more than once, for a build that lists the module once.
  *
  * @since 5.3.0
  */
 @Internal
 public final class ModuleVersions {
+    private static final Comparator<Dependency> PREFERRED_FIRST = Comparator
+            .comparing(Dependency::getVersion, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(ModuleVersions::exclusions)
+            .thenComparing(Dependency.COMPARATOR);
 
     private ModuleVersions() {
+    }
+
+    /**
+     * The order in which a build that lists each module once looks at the dependencies. The first one on a module counts,
+     * so the result doesn't depend on the order in which the features add them. A dependency with a version comes before
+     * one that takes any version, and one without exclusions before one with them.
+     *
+     * @param generatorContext The generator context
+     * @return The dependencies without duplicates, the preferred ones on a module first
+     */
+    @NonNull
+    public static List<Dependency> preferredFirst(@NonNull GeneratorContext generatorContext) {
+        // Of two dependencies with the same version, removeDuplicates keeps the first one
+        List<Dependency> dependencies = generatorContext.getDependencies().stream().sorted(PREFERRED_FIRST).toList();
+        return generatorContext.removeDuplicates(dependencies, generatorContext.getLanguage(), generatorContext.getBuildTool())
+                .stream()
+                .sorted(PREFERRED_FIRST)
+                .toList();
     }
 
     /**
@@ -42,5 +69,12 @@ public final class ModuleVersions {
                     leftOut.getVersion(),
                     listed.getVersion() == null ? "the version of the Micronaut platform" : "the version " + listed.getVersion()));
         }
+    }
+
+    private static String exclusions(Dependency dependency) {
+        return dependency.getExclusions() == null ? "" : dependency.getExclusions().stream()
+                .map(exclusion -> exclusion.getGroupId() + ':' + exclusion.getArtifactId())
+                .sorted()
+                .collect(Collectors.joining(","));
     }
 }

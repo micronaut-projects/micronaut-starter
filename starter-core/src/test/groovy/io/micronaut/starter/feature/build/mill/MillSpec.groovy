@@ -220,6 +220,44 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
         "annotation processor" | Scope.ANNOTATION_PROCESSOR  | Scope.TEST_ANNOTATION_PROCESSOR
     }
 
+    void 'the order of two dependencies on a module does not matter for the scope #scope.phases'(Scope scope) {
+        given:
+        GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.MILL))
+        List<Dependency> others = context.dependencies.toList()
+        Closure<String> buildWith = { List<Dependency.Builder> dependencies ->
+            GeneratorContext ordered = Spy(context)
+            ordered.getDependencies() >> others + dependencies*.build()
+            build(ordered)
+        }
+        Closure<Dependency.Builder> shared = { String version ->
+            Dependency.builder().groupId("com.example").artifactId("shared_3").version(version).scope(scope)
+        }
+        Dependency excluded = Dependency.builder().groupId("com.example").artifactId("excluded").build()
+
+        expect: 'the version of the only one that asks for one'
+        [[shared(null), shared("1.0")], [shared("1.0"), shared(null)]].every {
+            buildWith(it).count('mvn"com.example:shared_3') == 1 && buildWith(it).contains('mvn"com.example:shared_3:1.0"')
+        }
+
+        and: 'nothing excluded that one of them needs'
+        [[shared("1.0").exclude(excluded), shared("1.0")], [shared("1.0"), shared("1.0").exclude(excluded)]].every {
+            buildWith(it).count('mvn"com.example:shared_3') == 1 && !buildWith(it).contains("exclude(")
+        }
+
+        and: 'the same message for two versions'
+        [[shared("2.0"), shared("1.0")], [shared("1.0"), shared("2.0")]].every {
+            try {
+                buildWith(it)
+                false
+            } catch (IllegalArgumentException e) {
+                e.message == "The features need com.example:shared_3 with the version 2.0 and with the version 1.0, but the build can only have one of them"
+            }
+        }
+
+        where:
+        scope << [Scope.ANNOTATION_PROCESSOR, Scope.SCALA_COMPILER_PLUGIN, Scope.TEST_ANNOTATION_PROCESSOR, Scope.COMPILE]
+    }
+
     void 'the tests cannot have another version of the Micronaut compiler plugin'() {
         given:
         GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.MILL))

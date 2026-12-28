@@ -65,8 +65,7 @@ public class MillBuildCreator {
      */
     @NonNull
     public MillBuild create(@NonNull GeneratorContext generatorContext, @NonNull List<Repository> repositories) {
-        List<Dependency> dependencies = new ArrayList<>(generatorContext.removeDuplicates(
-                generatorContext.getDependencies(), generatorContext.getLanguage(), generatorContext.getBuildTool()));
+        List<Dependency> dependencies = new ArrayList<>(ModuleVersions.preferredFirst(generatorContext));
         dependencies.addAll(beanDefinitionProcessors(generatorContext.getLanguage()));
         List<MillDependencies> testDependencies = dependencies(generatorContext, dependencies, Source.TEST);
         List<Repository> additionalRepositories = repositories.stream()
