@@ -20,6 +20,7 @@ import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.dependencies.Coordinate;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.DependencyCoordinate;
+import io.micronaut.starter.build.dependencies.ModuleVersions;
 import io.micronaut.starter.feature.lang.scala.Scala;
 import org.jspecify.annotations.NonNull;
 
@@ -114,7 +115,10 @@ public final class SbtDependency extends DependencyCoordinate {
                 case COMPILER_PLUGIN -> "compiler plugins:";
                 default -> "";
             };
-            modules.putIfAbsent(classpath + dependency.getGroupId() + ':' + dependency.getArtifactId(), dependency);
+            SbtDependency listed = modules.putIfAbsent(classpath + dependency.getGroupId() + ':' + dependency.getArtifactId(), dependency);
+            if (listed != null) {
+                ModuleVersions.requireSameVersion(listed, dependency);
+            }
         }
         return List.copyOf(modules.values());
     }

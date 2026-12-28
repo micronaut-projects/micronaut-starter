@@ -26,6 +26,8 @@ The `--lang` and `--build` options of the commands, and the API, choose the lang
 
 A combination or a feature that the generator does not support is rejected with an error message.
 
+NOTE: A Kotlin command line application needs Gradle and the `kapt` feature: `mn create-cli-app example.tool --lang kotlin --build gradle_kotlin --features kapt`. Picocli's annotation processor needs kapt, which the generator does not support with Mill.
+
 === Scala
 
 A Scala application uses https://micronaut-projects.github.io/micronaut-scala/latest/guide/[Micronaut Scala], which is a Scala 3 compiler plugin. The compiler plugin only works with the Scala version it was built for, so when you upgrade Scala, change the version of the plugin too.

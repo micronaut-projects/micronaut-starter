@@ -147,6 +147,41 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         build.contains('Test / managedClasspath ++= Classpaths.managedJars(TestAnnotationProcessor, ')
     }
 
+    void 'a module with the scopes #scopes cannot have two versions'(List<Scope> scopes) {
+        given:
+        def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))
+
+        when:
+        [scopes, ["1.0", "2.0"]].transpose().each { scope, version ->
+            context.addDependency(Dependency.builder().groupId("com.example").artifactId("library").version(version as String).scope(scope as Scope))
+        }
+        SbtDependency.listOf(context)
+
+        then:
+        IllegalArgumentException e = thrown()
+        e.message == "The features need com.example:library with the version 2.0 and with the version 1.0, but the build can only have one of them"
+
+        where:
+        scopes << [
+                [Scope.COMPILE, Scope.TEST],
+                [Scope.ANNOTATION_PROCESSOR, Scope.TEST_ANNOTATION_PROCESSOR]
+        ]
+    }
+
+    void 'the tests cannot have another version of a module than the Micronaut platform defines for the application'() {
+        given:
+        def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))
+
+        when:
+        context.addDependency(Dependency.builder().groupId("com.example").artifactId("library").compile())
+        context.addDependency(Dependency.builder().groupId("com.example").artifactId("library").version("2.0").test())
+        SbtDependency.listOf(context)
+
+        then:
+        IllegalArgumentException e = thrown()
+        e.message == "The features need com.example:library with the version 2.0 and with the version of the Micronaut platform, but the build can only have one of them"
+    }
+
     void 'the build adds the compiler plugin #artifactId of a feature'(String artifactId, String expected) {
         given:
         def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))

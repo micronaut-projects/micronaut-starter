@@ -191,6 +191,52 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
         build.count("micronaut-inject-scala_") == 1
     }
 
+    void 'the tests cannot have another version of a #kind of the application'(String kind, Scope main, Scope test) {
+        given:
+        GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.MILL))
+        Closure<Dependency.Builder> shared = { String version, Scope scope ->
+            Dependency.builder().groupId("com.example").artifactId("shared_3").version(version).scope(scope)
+        }
+
+        when: 'the tests ask for the same version, or for none'
+        context.addDependency(shared("1.0", main))
+        context.addDependency(shared("1.0", test))
+        context.addDependency(shared(null, test))
+
+        then:
+        build(context).count("com.example:shared_3:1.0") == 1
+
+        when:
+        context.addDependency(shared("2.0", test))
+        build(context)
+
+        then:
+        IllegalArgumentException e = thrown()
+        e.message == "The features need com.example:shared_3 with the version 2.0 and with the version 1.0, but the build can only have one of them"
+
+        where:
+        kind                   | main                        | test
+        "compiler plugin"      | Scope.SCALA_COMPILER_PLUGIN | new Scope(Source.TEST, [Phase.SCALA_COMPILER_PLUGIN], 16)
+        "annotation processor" | Scope.ANNOTATION_PROCESSOR  | Scope.TEST_ANNOTATION_PROCESSOR
+    }
+
+    void 'the tests cannot have another version of the Micronaut compiler plugin'() {
+        given:
+        GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.MILL))
+
+        when:
+        context.addDependency(Dependency.builder()
+                .groupId("io.micronaut.scala")
+                .artifactId(Scala.compilerPlugin(context).artifactId)
+                .version("99.0.0")
+                .scope(new Scope(Source.TEST, [Phase.SCALA_COMPILER_PLUGIN], 16)))
+        build(context)
+
+        then:
+        IllegalArgumentException e = thrown()
+        e.message.contains("with the version 99.0.0 and with the version ")
+    }
+
     void 'a dependency of the #scope.source source follows the version of Kotlin'(Scope scope, String expected) {
         given:
         GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.KOTLIN, TestFramework.JUNIT, BuildTool.MILL))
