@@ -67,10 +67,10 @@ Some features turn on a part of the plugin:
 |Adds the `nativeImage` task, which builds a native executable with the GraalVM in the environment variable `GRAALVM_HOME`.
 
 |`micronaut-aot`
-|Optimizes the application ahead of time. The optimized classes are in the JAR that `run` and `assembly` use.
+|Optimizes the application ahead of time. The optimized classes are in the JAR that `run` and `assembly` use. With `security-jwt` or `security-oauth2`, the build also has the optimizers of Micronaut Security. They are off until you turn them on in `micronautAotSettings`, because they fetch keys and metadata while the application is built.
 
 |`test-resources`
-|Starts databases and other services for the tests and for development mode. The features for a database or a messaging system add it.
+|Starts databases and other services for the tests and for development mode. The features for a database or a messaging system add it. It does not start Ollama for `langchain4j-ollama` or Qdrant for `langchain4j-store-qdrant`: you provide those yourself for the tests and for development mode.
 
 |`control-panel`
 |Configures the Micronaut Control Panel, which development mode adds.

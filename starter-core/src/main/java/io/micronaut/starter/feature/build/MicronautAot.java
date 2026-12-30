@@ -85,14 +85,11 @@ public class MicronautAot implements RequiresMicronautPlugin, DefaultFeature, Jv
 
     @Override
     public void apply(GeneratorContext generatorContext) {
-        if (generatorContext.getBuildTool() == BuildTool.SBT) {
-            // The sbt plugin has the optimizers, and the build only turns them on
-            return;
-        }
         addAotPluginsDependencies(generatorContext);
         if (generatorContext.getBuildTool().isGradle()) {
             addAotGradlePlugin(generatorContext);
-        } else {
+        } else if (generatorContext.getBuildTool() != BuildTool.SBT) {
+            // The sbt plugin has the settings of the optimizers
             addAotBuildProperties(generatorContext);
             addAotConfigurationPropertiesFiles(generatorContext);
         }
@@ -136,6 +133,8 @@ public class MicronautAot implements RequiresMicronautPlugin, DefaultFeature, Jv
                         .pom()
                         .scope(Scope.AOT_PLUGIN)
                 );
+                generatorContext.addDependency(securityAotPluginDependency);
+            } else if (generatorContext.getBuildTool() == BuildTool.SBT) {
                 generatorContext.addDependency(securityAotPluginDependency);
             } else {
                 generatorContext.addDependency(securityAotPluginDependency.version("${micronaut.security.version}"));

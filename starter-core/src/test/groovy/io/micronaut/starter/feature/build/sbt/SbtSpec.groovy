@@ -21,6 +21,7 @@ import io.micronaut.starter.application.ApplicationType
 import io.micronaut.starter.application.generator.GeneratorContext
 import io.micronaut.starter.build.BuildTestUtil
 import io.micronaut.starter.build.BuildTestVerifier
+import io.micronaut.starter.build.RepositoryResolver
 import io.micronaut.starter.build.dependencies.Dependency
 import io.micronaut.starter.build.dependencies.Phase
 import io.micronaut.starter.build.dependencies.Scope
@@ -30,12 +31,15 @@ import io.micronaut.starter.build.sbt.SbtBuildCreator
 import io.micronaut.starter.build.sbt.SbtConfiguration
 import io.micronaut.starter.build.sbt.SbtDependency
 import io.micronaut.starter.feature.lang.scala.Scala
+import io.micronaut.starter.feature.validation.ConfigurationValidationBlock
+import io.micronaut.starter.feature.validation.ConfigurationValidationProvider
 import io.micronaut.starter.fixture.CommandOutputFixture
 import io.micronaut.starter.options.BuildTool
 import io.micronaut.starter.options.Language
 import io.micronaut.starter.options.Options
 import io.micronaut.starter.options.TestFramework
 import io.micronaut.starter.rocker.feature.build.sbt.templates.buildSbt
+import io.micronaut.starter.template.Writable
 import io.micronaut.starter.util.VersionInfo
 import spock.lang.Requires
 import spock.lang.TempDir
@@ -411,19 +415,63 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         build.contains('nativeImageInstalled := true,')
     }
 
-    void 'the micronaut-aot feature turns the optimizations on'() {
+    void 'the validation of the configuration accepts what Test Resources needs'() {
+        when:
+        String build = generate(ApplicationType.DEFAULT, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT), ["data-jdbc", "postgres"])["build.sbt"]
+
+        then:
+        build.contains('micronautValidationEnabled := false,')
+        build.contains('micronautValidationOptions := Seq("--suppress", "datasources.default.db-type"),')
+        !build.contains('micronautValidationEnvironments')
+    }
+
+    void 'the build has the settings for the validation of the configuration'() {
+        given:
+        ConfigurationValidationBlock validation = ConfigurationValidationBlock.builder()
+                .enabled(true)
+                .suppressions(["datasources.default.db-type", 'a "quoted" one\\.*'])
+                .suppressInjectErrors(["example.A", "example.B"])
+                .failOnNotPresent(false)
+                .deduceEnvironments(true)
+                .validateDependencyInjection(true)
+                .format("json")
+                .packageValidationEnvironments(["prod"])
+                .devEnvironments(["dev", "local"])
+                .testEnvironments([])
+                .build()
+        Sbt sbt = new Sbt(beanContext.getBean(SbtBuildCreator), beanContext.getBean(RepositoryResolver), { validation } as ConfigurationValidationProvider)
+        GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))
+
+        when:
+        Writable extension = sbt.micronautPlugin(context).extension()
+        ByteArrayOutputStream output = new ByteArrayOutputStream()
+        extension.write(output)
+
+        then:
+        output.toString() == '''\
+micronautValidationOptions := Seq("--suppress", "datasources.default.db-type", "--suppress", "a \\"quoted\\" one\\\\.*", "--suppress-inject-errors", "example.A,example.B", "--no-fail-on-not-present", "--deduce-environments", "true", "--validate-dependency-injection", "--format", "json"),
+Compile / micronautValidationEnvironments := Seq("prod"),
+MicronautDev / micronautValidationEnvironments := Seq("dev", "local"),
+Test / micronautValidationEnvironments := Seq(),
+'''
+    }
+
+    void 'the micronaut-aot feature turns the optimizations on with #features'(List<String> features, boolean security) {
         when:
         Map<String, String> project = generate(ApplicationType.DEFAULT, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT), features)
 
         then:
         project["build.sbt"].contains('micronautAotEnabled := true,')
 
-        and: 'the plugin has the optimizers and their settings'
-        !project["build.sbt"].contains('micronaut-security-aot')
+        and: 'the plugin has the standard optimizers and their settings'
+        project["build.sbt"].contains('"io.micronaut.security" % "micronaut-security-aot" % "*" % "micronautOptimizer"') == security
         project.keySet().every { !it.startsWith("aot-") }
 
         where:
-        features << [["micronaut-aot"], ["micronaut-aot", "graalvm", "security-oauth2", "security-jwt"]]
+        features                                       || security
+        ["micronaut-aot"]                              || false
+        ["micronaut-aot", "security-jwt"]              || true
+        ["micronaut-aot", "graalvm", "security-oauth2"] || true
     }
 
     void 'a database for #features comes from Test Resources with the modules #modules'(List<String> features, String modules) {

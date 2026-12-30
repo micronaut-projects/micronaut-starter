@@ -44,6 +44,11 @@ public enum SbtConfiguration implements Ordered {
     PROVIDED("Provided"),
     RUNTIME("Runtime"),
     TEST("Test"),
+    /**
+     * A configuration of the Micronaut sbt plugin for the optimizers of Micronaut AOT. The build can only refer to it by
+     * its name.
+     */
+    AOT_PLUGIN("\"micronautOptimizer\""),
     COMPILER_PLUGIN(null);
 
     @Nullable
@@ -85,6 +90,9 @@ public enum SbtConfiguration implements Ordered {
         }
         if (phases.contains(Phase.SCALA_COMPILER_PLUGIN)) {
             return Optional.of(COMPILER_PLUGIN);
+        }
+        if (phases.contains(Phase.AOT_PLUGIN)) {
+            return Optional.of(AOT_PLUGIN);
         }
         if (phases.contains(Phase.COMPILATION)) {
             return Optional.of(phases.contains(Phase.RUNTIME) ? COMPILE : PROVIDED);

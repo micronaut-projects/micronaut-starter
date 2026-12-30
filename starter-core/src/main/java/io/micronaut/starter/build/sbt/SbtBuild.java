@@ -43,6 +43,17 @@ public record SbtBuild(@NonNull String scalaVersion,
                        @NonNull List<Repository> repositories) {
 
     /**
+     * @param values Some values
+     * @return The Scala expression for a sequence of them
+     */
+    @NonNull
+    public static String seq(@NonNull List<String> values) {
+        return values.stream()
+                .map(value -> '"' + value.replace("\\", "\\\\").replace("\"", "\\\"") + '"')
+                .collect(Collectors.joining(", ", "Seq(", ")"));
+    }
+
+    /**
      * @return The plugins that the project enables, because sbt doesn't enable them on its own
      */
     @NonNull

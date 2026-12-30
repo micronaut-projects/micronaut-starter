@@ -23,6 +23,7 @@ import io.micronaut.starter.build.RepositoryResolver;
 import io.micronaut.starter.build.sbt.SbtBuild;
 import io.micronaut.starter.build.sbt.SbtBuildCreator;
 import io.micronaut.starter.build.sbt.SbtPlugin;
+import io.micronaut.starter.build.sbt.SbtValidation;
 import io.micronaut.starter.feature.Feature;
 import io.micronaut.starter.feature.build.BuildFeature;
 import io.micronaut.starter.feature.build.MicronautAot;
@@ -30,7 +31,6 @@ import io.micronaut.starter.feature.graalvm.GraalVM;
 import io.micronaut.starter.feature.lang.scala.Scala;
 import io.micronaut.starter.feature.testresources.TestResources;
 import io.micronaut.starter.feature.testresources.TestResourcesAdditionalModulesProvider;
-import io.micronaut.starter.feature.validation.ConfigurationValidationBlock;
 import io.micronaut.starter.feature.validation.ConfigurationValidationProvider;
 import io.micronaut.starter.options.BuildTool;
 import io.micronaut.starter.options.Options;
@@ -106,7 +106,6 @@ public class Sbt implements BuildFeature {
     @NonNull
     protected SbtPlugin micronautPlugin(@NonNull GeneratorContext generatorContext) {
         boolean nativeImage = generatorContext.isFeaturePresent(GraalVM.class);
-        ConfigurationValidationBlock validation = configurationValidationProvider.configurationValidation(generatorContext);
         List<String> testResourcesModules = generatorContext.getFeatures().getFeatures().stream()
                 .filter(TestResourcesAdditionalModulesProvider.class::isInstance)
                 .map(TestResourcesAdditionalModulesProvider.class::cast)
@@ -116,7 +115,7 @@ public class Sbt implements BuildFeature {
                 .toList();
         return SbtPlugin.of("io.micronaut.scala",
                 "sbt-micronaut",
-                new RockerWritable(sbtMicronaut.template(validation == null || !Boolean.FALSE.equals(validation.enabled()),
+                new RockerWritable(sbtMicronaut.template(SbtValidation.of(configurationValidationProvider.configurationValidation(generatorContext)),
                         generatorContext.isFeaturePresent(MicronautAot.class),
                         generatorContext.isFeaturePresent(TestResources.class),
                         testResourcesModules,

@@ -106,6 +106,7 @@ public final class SbtDependency extends DependencyCoordinate {
                 // The tests also run the annotation processors of the application
                 case ANNOTATION_PROCESSOR, TEST_ANNOTATION_PROCESSOR -> "annotation processors:";
                 case COMPILER_PLUGIN -> "compiler plugins:";
+                case AOT_PLUGIN -> "optimizers:";
                 default -> "";
             };
             List<SbtDependency> listed = modules.computeIfAbsent(classpath + ModuleDependencies.name(dependency), k -> new ArrayList<>());
