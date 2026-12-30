@@ -436,8 +436,8 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
                 .validateDependencyInjection(true)
                 .format("json")
                 .packageValidationEnvironments(["prod"])
-                .devEnvironments(["dev", "local"])
-                .testEnvironments([])
+                .devEnvironments([])
+                .testEnvironments(["integration", "local"])
                 .build()
         Sbt sbt = new Sbt(beanContext.getBean(SbtBuildCreator), beanContext.getBean(RepositoryResolver), { validation } as ConfigurationValidationProvider)
         GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))
@@ -447,12 +447,11 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         ByteArrayOutputStream output = new ByteArrayOutputStream()
         extension.write(output)
 
-        then:
+        then: 'the plugin validates its own environments too, also where the starter adds none'
         output.toString() == '''\
 micronautValidationOptions := Seq("--suppress", "datasources.default.db-type", "--suppress", "a \\"quoted\\" one\\\\.*", "--suppress-inject-errors", "example.A,example.B", "--no-fail-on-not-present", "--deduce-environments", "true", "--validate-dependency-injection", "--format", "json"),
-Compile / micronautValidationEnvironments := Seq("prod"),
-MicronautDev / micronautValidationEnvironments := Seq("dev", "local"),
-Test / micronautValidationEnvironments := Seq(),
+Compile / micronautValidationEnvironments ++= Seq("prod"),
+Test / micronautValidationEnvironments ++= Seq("integration", "local"),
 '''
     }
 
