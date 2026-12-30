@@ -17,6 +17,7 @@ package io.micronaut.starter.core.test.buildTool
 
 import io.micronaut.starter.application.ApplicationType
 import io.micronaut.starter.application.generator.GeneratorContext
+import io.micronaut.starter.build.dependencies.CoordinateResolver
 import io.micronaut.starter.build.dependencies.Dependency
 import io.micronaut.starter.feature.Feature
 import io.micronaut.starter.options.BuildTool
@@ -143,7 +144,7 @@ class GreeterTest:
         packaged(BuildTool.SBT)
 
         and: 'the JAR has the classes of Micronaut AOT'
-        new ZipFile(new File(dir, "target/out/jvm/scala-3.9.0/foo/foo-0.1-all.jar")).withCloseable { jar ->
+        new ZipFile(sbtArchive()).withCloseable { jar ->
             jar.stream().anyMatch { it.name.startsWith("io/micronaut/aot/generated/") }
         }
     }
@@ -160,10 +161,15 @@ class GreeterTest:
     private boolean packaged(BuildTool buildTool) {
         switch (buildTool) {
             case BuildTool.SBT:
-                return new File(dir, "target/out/jvm/scala-3.9.0/foo/foo-0.1-all.jar").exists()
+                return sbtArchive().exists()
             default:
                 return new File(dir, "build/libs/foo-0.1-all.jar").exists()
         }
+    }
+
+    private File sbtArchive() {
+        String scalaVersion = beanContext.getBean(CoordinateResolver).resolve("scala3-library_3").get().version
+        new File(dir, "target/out/jvm/scala-$scalaVersion/foo/foo-0.1-all.jar")
     }
 
     /**
