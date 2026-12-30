@@ -214,7 +214,7 @@ class OracleFunctionSpec extends BeanContextSpec  implements CommandOutputFixtur
         !verifier.hasDependency("io.micronaut.oraclecloud", "micronaut-oraclecloud-function-http-test")
 
         where:
-        [language, buildTool] << [LanguageUtils.JVM_LANGUAGES - Language.SCALA, BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasMicronautPlugin(it) }].combinations().findAll {
+        [language, buildTool] << [LanguageUtils.JVM_LANGUAGES - Language.SCALA, BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasBuildPlugins(it) }].combinations().findAll {
             supportedLanguages(it[1]).contains(it[0])
         }
 
@@ -247,7 +247,7 @@ class OracleFunctionSpec extends BeanContextSpec  implements CommandOutputFixtur
         !verifier.hasDependency("io.micronaut.oraclecloud", "micronaut-oraclecloud-function")
 
         where:
-        [language, buildTool] << [LanguageUtils.JVM_LANGUAGES - Language.SCALA, BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasMicronautPlugin(it) }].combinations().findAll {
+        [language, buildTool] << [LanguageUtils.JVM_LANGUAGES - Language.SCALA, BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasBuildPlugins(it) }].combinations().findAll {
             supportedLanguages(it[1]).contains(it[0])
         }
     }

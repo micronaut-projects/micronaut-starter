@@ -6,8 +6,8 @@ import io.micronaut.starter.build.BuildTestUtil
 import io.micronaut.starter.build.BuildTestVerifier
 import io.micronaut.starter.build.dependencies.Scope
 import io.micronaut.starter.options.BuildTool
-import io.micronaut.starter.options.Language
 import io.micronaut.starter.options.BuildToolUtils
+import io.micronaut.starter.options.Language
 import spock.lang.Unroll
 
 class PostgreSQLSpec extends ApplicationContextSpec {

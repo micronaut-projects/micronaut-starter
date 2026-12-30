@@ -39,17 +39,44 @@ $ mn create-app example.books --lang scala --build sbt
 
 === sbt
 
+The build uses the https://micronaut-projects.github.io/micronaut-scala/latest/guide/#sbtPlugin[Micronaut plugin for sbt]:
+
 [source,bash]
 ----
-$ ./sbt run       # <1>
-$ ./sbt test      # <2>
-$ ./sbt assembly  # <3>
+$ ./sbt run            # <1>
+$ ./sbt test           # <2>
+$ ./sbt micronautDev   # <3>
+$ ./sbt assembly       # <4>
+$ ./sbt micronautValidateConfiguration # <5>
 ----
 <1> Runs the application
 <2> Runs the tests
-<3> Builds an executable JAR with the dependencies in `target/out/jvm/scala-<scala version>/<name>`
+<3> Runs the application in development mode, which applies each change of the sources
+<4> Builds an executable JAR with the dependencies in `target/out/jvm/scala-<scala version>/<name>`
+<5> Validates the configuration of the application. With `micronautValidationEnabled := true` in `build.sbt`, sbt also does that before it runs the application or the tests
 
 The `sbt` script downloads sbt the first time, so it is all you need on Linux and macOS. On Windows, https://www.scala-sbt.org/download/[install sbt] and run `sbt`.
+
+Some features turn on a part of the plugin:
+
+[cols="1,2"]
+|===
+|Feature |What it does
+
+|`graalvm`
+|Adds the `nativeImage` task, which builds a native executable with the GraalVM in the environment variable `GRAALVM_HOME`.
+
+|`micronaut-aot`
+|Optimizes the application ahead of time. The optimized classes are in the JAR that `run` and `assembly` use.
+
+|`test-resources`
+|Starts databases and other services for the tests and for development mode. The features for a database or a messaging system add it.
+
+|`control-panel`
+|Configures the Micronaut Control Panel, which development mode adds.
+|===
+
+Features that need another build plugin are not available with sbt, such as CRaC, Jib, gRPC, the workflows that publish a Docker image, and the functions for Google Cloud, Azure and Oracle Cloud. A function for AWS Lambda runs on the JVM, not as a native executable.
 
 === Mill
 
@@ -65,8 +92,6 @@ $ ./mill assembly  # <3>
 
 The `mill` and `mill.bat` scripts download Mill the first time.
 
-=== Features that need a Micronaut build plugin
+There is no Micronaut plugin for Mill. The features that need one are therefore not available: GraalVM native executables, Micronaut AOT, Micronaut Test Resources, the Micronaut Control Panel and those that sbt lacks. The build also doesn't validate the configuration, and doesn't restart the application when its sources change.
 
-Micronaut has plugins for Gradle and Maven, but not for sbt and Mill. Features that depend on them are therefore not available with sbt and Mill, such as GraalVM native executables, Docker images, Micronaut AOT, Micronaut Test Resources, CRaC, gRPC, the Micronaut Control Panel and the functions for Google Cloud, Azure and Oracle Cloud. The build also doesn't validate the configuration, and doesn't restart the application when its sources change.
-
-Applications for sbt and Mill use https://testcontainers.com[Testcontainers] instead of Micronaut Test Resources. If the application uses a database with JDBC or R2DBC, the tests start it. For Oracle Database with R2DBC, Hibernate Reactive, and other services such as MongoDB or Kafka, the build only has the dependency for the container, and you start the container in your tests.
+Applications for Mill use https://testcontainers.com[Testcontainers] instead of Micronaut Test Resources. If the application uses a database with JDBC or R2DBC, the tests start it. For Oracle Database with R2DBC, Hibernate Reactive, and other services such as MongoDB or Kafka, the build only has the dependency for the container, and you start the container in your tests.

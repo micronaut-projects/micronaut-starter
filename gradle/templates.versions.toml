@@ -53,7 +53,7 @@ micronaut-aot = "3.0.0-RC1"
 micronaut-test-resources = "4.0.0"
 micronaut-build-plugins = "8.0.0-M18"
 micronaut-gradle-plugin = "5.0.2"
-micronaut-scala = "1.0.0-M6"
+micronaut-scala = "1.0.0-M7"
 mockserver-client-java = "5.15.0"
 mockk = "1.13.17"
 nullaway = "0.13.1"
@@ -167,6 +167,7 @@ rewrite-micronaut = { module = "org.openrewrite.recipe:rewrite-micronaut", versi
 rocker-gradle-plugin = { module = "nu.studer.rocker:nu.studer.rocker.gradle.plugin", version.ref = "rocker-gradle-plugin" }
 rocker-maven-plugin = { module = "com.fizzed:rocker-maven-plugin", version.ref = "rocker-maven-plugin" }
 sbt-assembly = { module = "com.eed3si9n:sbt-assembly_sbt2_3", version.ref = "sbt-assembly" }
+sbt-micronaut = { module = "io.micronaut.scala:sbt-micronaut_sbt2_3", version.ref = "micronaut-scala" }
 sbt-jupiter-interface = { module = "com.github.sbt.junit:sbt-jupiter-interface_sbt2_3", version.ref = "sbt-jupiter-interface" }
 scala3-library = { module = "org.scala-lang:scala3-library_3", version.ref = "scala" }
 slf4j-simple-logger = { module = "io.goodforgod:slf4j-simple-logger", version.ref = "slf4j-simple-logger" }

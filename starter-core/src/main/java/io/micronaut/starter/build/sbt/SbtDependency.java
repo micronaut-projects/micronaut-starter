@@ -21,7 +21,6 @@ import io.micronaut.starter.build.dependencies.Coordinate;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.DependencyCoordinate;
 import io.micronaut.starter.build.dependencies.ModuleDependencies;
-import io.micronaut.starter.feature.lang.scala.Scala;
 import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
@@ -37,25 +36,17 @@ import java.util.Objects;
  * @since 5.3.0
  */
 public final class SbtDependency extends DependencyCoordinate {
-    /**
-     * The name of the value that holds the version of Micronaut Scala in the generated build.
-     */
-    public static final String MICRONAUT_SCALA_VERSION = "micronautScalaVersion";
-
     private static final Comparator<SbtDependency> COMPARATOR = Comparator.<SbtDependency, SbtConfiguration>comparing(SbtDependency::getConfiguration)
             .thenComparing(OrderUtil.COMPARATOR)
             .thenComparing(Coordinate.COMPARATOR);
 
     private final SbtConfiguration configuration;
-    private final String versionExpression;
 
     /**
-     * @param generatorContext The generator context
      * @param dependency The dependency
      */
-    public SbtDependency(@NonNull GeneratorContext generatorContext, @NonNull Dependency dependency) {
+    public SbtDependency(@NonNull Dependency dependency) {
         super(dependency);
-        this.versionExpression = versionExpression(generatorContext, dependency);
         this.configuration = SbtConfiguration.of(dependency.getScope())
                 .orElseThrow(() -> new IllegalArgumentException("Cannot map the dependency scope: [%s] of %s to an sbt configuration"
                         .formatted(dependency.getScope().getPhases(), dependency.getArtifactId())));
@@ -71,7 +62,7 @@ public final class SbtDependency extends DependencyCoordinate {
      */
     @NonNull
     public String toSnippet() {
-        String module = quote(getGroupId()) + " % " + quote(getArtifactId()) + " % " + versionExpression;
+        String module = quote(getGroupId()) + " % " + quote(getArtifactId()) + " % " + version();
         if (isPom()) {
             return "(" + module + ").pomOnly()";
         }
@@ -91,7 +82,7 @@ public final class SbtDependency extends DependencyCoordinate {
         String scalaVersionSuffix = "_" + scalaVersion;
         boolean crossVersion = getArtifactId().endsWith(scalaVersionSuffix);
         String name = crossVersion ? getArtifactId().substring(0, getArtifactId().length() - scalaVersionSuffix.length()) : getArtifactId();
-        String module = quote(getGroupId()) + " % " + quote(name) + " % " + versionExpression;
+        String module = quote(getGroupId()) + " % " + quote(name) + " % " + version();
         String modifiers = (crossVersion ? ".cross(CrossVersion.full)" : "") + exclusions();
         return "addCompilerPlugin(" + (modifiers.isEmpty() ? module : "(" + module + ")" + modifiers) + ")";
     }
@@ -104,7 +95,7 @@ public final class SbtDependency extends DependencyCoordinate {
     public static List<SbtDependency> listOf(@NonNull GeneratorContext generatorContext) {
         List<SbtDependency> dependencies = ModuleDependencies.of(generatorContext)
                 .stream()
-                .map(dependency -> new SbtDependency(generatorContext, dependency))
+                .map(SbtDependency::new)
                 .sorted(Comparator.comparing(SbtDependency::getConfiguration))
                 .toList();
         // The tests see everything the application sees, also the provided dependencies, so sbt needs each module once,
@@ -138,12 +129,9 @@ public final class SbtDependency extends DependencyCoordinate {
     }
 
     @NonNull
-    private static String versionExpression(GeneratorContext generatorContext, Dependency dependency) {
-        if (dependency.getVersion() == null) {
-            // The version that the bill of materials defines
-            return quote("*");
-        }
-        return Scala.isMicronautScalaVersion(generatorContext, dependency) ? MICRONAUT_SCALA_VERSION : quote(dependency.getVersion());
+    private String version() {
+        // Without a version, it is the one that the Micronaut platform defines
+        return quote(getVersion() == null ? "*" : getVersion());
     }
 
     @NonNull

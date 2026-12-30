@@ -33,7 +33,7 @@ class JettyTestSpec extends BeanContextSpec  implements CommandOutputFixture {
         BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, language, template)
 
         then:
-        BuildToolUtils.hasMicronautPlugin(buildTool)
+        BuildToolUtils.hasBuildPlugins(buildTool)
                 ? template.contains("runtime(\"jetty\")") || template.contains(">jetty</")
                 : verifier.hasDependency("io.micronaut.servlet", "micronaut-http-server-jetty", Scope.COMPILE)
 

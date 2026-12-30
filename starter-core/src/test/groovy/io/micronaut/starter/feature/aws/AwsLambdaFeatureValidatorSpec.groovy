@@ -49,7 +49,7 @@ class AwsLambdaFeatureValidatorSpec extends ApplicationContextSpec  implements C
         noExceptionThrown()
 
         where:
-        [buildtool, feature] << [BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasMicronautPlugin(it) }, AWS_LAMBDA_FEATURES].combinations()
+        [buildtool, feature] << [BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasBuildPlugins(it) }, AWS_LAMBDA_FEATURES].combinations()
     }
 
     void 'test AWS Lambda feature validation succeeds for jdk=#jdk and buildtool=#buildtool for feature=#feature'() {

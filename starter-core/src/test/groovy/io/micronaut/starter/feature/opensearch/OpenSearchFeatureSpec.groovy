@@ -82,6 +82,8 @@ class OpenSearchFeatureSpec extends ApplicationContextSpec implements CommandOut
             return verifier.hasBuildPlugin("io.micronaut.test-resources") &&
                 template.contains('''testResources {
                                     |        additionalModules.add("opensearch")'''.stripMargin())
+        } else if (buildTool == BuildTool.SBT) {
+            return template.contains('micronautTestResourcesModules := Seq("opensearch"),')
         }
         return false;
     }

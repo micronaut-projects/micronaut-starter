@@ -25,17 +25,27 @@ import io.micronaut.starter.build.sbt.SbtBuildCreator;
 import io.micronaut.starter.build.sbt.SbtPlugin;
 import io.micronaut.starter.feature.Feature;
 import io.micronaut.starter.feature.build.BuildFeature;
+import io.micronaut.starter.feature.build.MicronautAot;
+import io.micronaut.starter.feature.graalvm.GraalVM;
+import io.micronaut.starter.feature.lang.scala.Scala;
+import io.micronaut.starter.feature.testresources.TestResources;
+import io.micronaut.starter.feature.testresources.TestResourcesAdditionalModulesProvider;
+import io.micronaut.starter.feature.validation.ConfigurationValidationBlock;
+import io.micronaut.starter.feature.validation.ConfigurationValidationProvider;
 import io.micronaut.starter.options.BuildTool;
 import io.micronaut.starter.options.Options;
 import io.micronaut.starter.rocker.feature.build.sbt.templates.buildSbt;
 import io.micronaut.starter.rocker.feature.build.sbt.templates.pluginsSbt;
+import io.micronaut.starter.rocker.feature.build.sbt.templates.sbtMicronaut;
 import io.micronaut.starter.template.RockerTemplate;
+import io.micronaut.starter.template.RockerWritable;
 import io.micronaut.starter.template.StringTemplate;
 import io.micronaut.starter.template.Template;
 import io.micronaut.starter.template.URLTemplate;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.NonNull;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -52,14 +62,20 @@ public class Sbt implements BuildFeature {
     public static final String SBT_VERSION = "2.1.4";
     public static final String SBT_DOCS_URL = "https://www.scala-sbt.org/2.x/docs/en/";
 
+    public static final String MICRONAUT_SBT_PLUGIN_DOCS_URL = Scala.MICRONAUT_SCALA_DOCS_URL + "#sbtPlugin";
+
     private static final String SBT_SCRIPT = "sbt";
 
     protected final SbtBuildCreator sbtBuildCreator;
     protected final RepositoryResolver repositoryResolver;
+    protected final ConfigurationValidationProvider configurationValidationProvider;
 
-    public Sbt(SbtBuildCreator sbtBuildCreator, RepositoryResolver repositoryResolver) {
+    public Sbt(SbtBuildCreator sbtBuildCreator,
+               RepositoryResolver repositoryResolver,
+               ConfigurationValidationProvider configurationValidationProvider) {
         this.sbtBuildCreator = sbtBuildCreator;
         this.repositoryResolver = repositoryResolver;
+        this.configurationValidationProvider = configurationValidationProvider;
     }
 
     @Override
@@ -72,13 +88,41 @@ public class Sbt implements BuildFeature {
     public void apply(GeneratorContext generatorContext) {
         addSbtScript(generatorContext);
         generatorContext.addBuildPlugin(SbtPlugin.of("com.github.sbt.junit", "sbt-jupiter-interface", null));
+        generatorContext.addBuildPlugin(micronautPlugin(generatorContext));
         generatorContext.addHelpLink("sbt documentation", SBT_DOCS_URL);
+        generatorContext.addHelpLink("Micronaut sbt plugin documentation", MICRONAUT_SBT_PLUGIN_DOCS_URL);
 
         SbtBuild build = sbtBuildCreator.create(generatorContext, repositoryResolver.resolveRepositories(generatorContext));
         generatorContext.addTemplate("build", new RockerTemplate(generatorContext.getBuildTool().getBuildFileName(),
                 buildSbt.template(generatorContext.getProject(), generatorContext.getFeatures(), build)));
         generatorContext.addTemplate("sbtPlugins", new RockerTemplate("project/plugins.sbt", pluginsSbt.template(build)));
         generatorContext.addTemplate("sbtProperties", new StringTemplate("project/build.properties", "sbt.version=" + SBT_VERSION + "\n"));
+    }
+
+    /**
+     * @param generatorContext The generator context
+     * @return The Micronaut plugin with the settings for the features of the application
+     */
+    @NonNull
+    protected SbtPlugin micronautPlugin(@NonNull GeneratorContext generatorContext) {
+        boolean nativeImage = generatorContext.isFeaturePresent(GraalVM.class);
+        ConfigurationValidationBlock validation = configurationValidationProvider.configurationValidation(generatorContext);
+        List<String> testResourcesModules = generatorContext.getFeatures().getFeatures().stream()
+                .filter(TestResourcesAdditionalModulesProvider.class::isInstance)
+                .map(TestResourcesAdditionalModulesProvider.class::cast)
+                .flatMap(feature -> feature.getTestResourcesAdditionalModules(generatorContext).stream())
+                .distinct()
+                .sorted()
+                .toList();
+        return SbtPlugin.of("io.micronaut.scala",
+                "sbt-micronaut",
+                new RockerWritable(sbtMicronaut.template(validation == null || !Boolean.FALSE.equals(validation.enabled()),
+                        generatorContext.isFeaturePresent(MicronautAot.class),
+                        generatorContext.isFeaturePresent(TestResources.class),
+                        testResourcesModules,
+                        nativeImage)),
+                // The plugin for native executables comes with the one of Micronaut
+                nativeImage ? List.of("MicronautPlugin", "NativeImagePlugin") : List.of("MicronautPlugin"));
     }
 
     protected void addSbtScript(GeneratorContext generatorContext) {

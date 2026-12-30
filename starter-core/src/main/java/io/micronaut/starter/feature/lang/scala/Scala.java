@@ -28,6 +28,7 @@ import io.micronaut.starter.feature.Feature;
 import io.micronaut.starter.feature.FeatureContext;
 import io.micronaut.starter.feature.LanguageSpecificFeature;
 import io.micronaut.starter.feature.lang.LanguageFeature;
+import io.micronaut.starter.options.BuildTool;
 import io.micronaut.starter.options.Language;
 import io.micronaut.starter.options.Options;
 import jakarta.inject.Singleton;
@@ -110,8 +111,12 @@ public class Scala implements LanguageFeature, LanguageSpecificFeature {
     }
 
     protected void addDependencies(GeneratorContext generatorContext) {
+        if (generatorContext.getBuildTool() == BuildTool.SBT) {
+            // sbt adds the Scala library, and the Micronaut sbt plugin the rest
+            return;
+        }
         if (generatorContext.getBuildTool().isGradle()) {
-            // sbt and Mill add the Scala library on their own
+            // Mill adds the Scala library on its own
             generatorContext.addDependency(Dependency.builder()
                     .lookupArtifactId(ARTIFACT_ID_SCALA_LIBRARY)
                     .compile());

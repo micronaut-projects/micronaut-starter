@@ -42,7 +42,7 @@ class GroovyModuleFeatureSpec extends ApplicationContextSpec implements CommandO
         verifier.hasDependency("org.apache.groovy", moduleFeature, Scope.TEST)
 
         where:
-        [moduleFeature, buildTool] << [beanContext.getBeansOfType(GroovyModuleFeature)*.name, BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasMicronautPlugin(it) }].combinations()
+        [moduleFeature, buildTool] << [beanContext.getBeansOfType(GroovyModuleFeature)*.name, BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasBuildPlugins(it) }].combinations()
     }
 
     void "test groovy feature #moduleFeature with language #language and test framework #testFramework fails"(

@@ -46,7 +46,7 @@ public abstract class CIWorkflowFeature implements JvmFeature {
      */
     @Override
     public boolean supports(BuildTool buildTool) {
-        return JvmFeature.super.supports(buildTool) && BuildToolUtils.hasMicronautPlugin(buildTool);
+        return JvmFeature.super.supports(buildTool) && BuildToolUtils.hasBuildPlugins(buildTool);
     }
 
     @NonNull

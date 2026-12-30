@@ -19,6 +19,7 @@ import io.micronaut.core.util.StringUtils;
 import io.micronaut.starter.application.ApplicationType;
 import io.micronaut.starter.feature.Feature;
 import io.micronaut.starter.feature.aws.Cdk;
+import io.micronaut.starter.feature.function.awslambda.AwsLambda;
 import io.micronaut.starter.feature.github.workflows.docker.GraalVMDockerRegistryWorkflow;
 import io.micronaut.starter.feature.validation.FeatureValidator;
 import io.micronaut.starter.options.BuildTool;
@@ -53,6 +54,10 @@ public class GraalVMFeatureValidator implements FeatureValidator {
             // See https://github.com/micronaut-projects/micronaut-maven-plugin/issues/373
             if (options.getBuildTool() == BuildTool.MAVEN && features.stream().anyMatch(Cdk.class::isInstance)) {
                 throw new IllegalArgumentException("Maven, CDK and GraalVM are not yet supported");
+            }
+
+            if (options.getBuildTool() == BuildTool.SBT && features.stream().anyMatch(AwsLambda.class::isInstance)) {
+                throw new IllegalArgumentException("sbt, AWS Lambda and GraalVM are not yet supported");
             }
         }
     }

@@ -20,7 +20,9 @@ import io.micronaut.starter.feature.migration.Liquibase
 import io.micronaut.starter.fixture.CommandOutputFixture
 import io.micronaut.starter.options.BuildTool
 import io.micronaut.starter.options.BuildToolUtils
+import io.micronaut.starter.options.Language
 import io.micronaut.starter.options.Options
+import io.micronaut.starter.options.TestFramework
 import spock.lang.Issue
 
 class R2dbcSpec extends ApplicationContextSpec implements CommandOutputFixture {
@@ -129,7 +131,7 @@ class R2dbcSpec extends ApplicationContextSpec implements CommandOutputFixture {
 
     void "test config #driver and build #buildTool"(BuildTool buildTool, Class<DatabaseDriverFeature> featureClass) {
         given:
-        Options options = new Options(null, null, buildTool)
+        Options options = buildTool == BuildTool.SBT ? new Options(Language.SCALA, TestFramework.JUNIT, buildTool) : new Options(null, null, buildTool)
         GeneratorContext ctx = buildGeneratorContext([R2dbc.NAME, featureClass.NAME], options)
         def feature = ctx.getRequiredFeature(featureClass)
 
@@ -152,7 +154,7 @@ class R2dbcSpec extends ApplicationContextSpec implements CommandOutputFixture {
     @Issue("https://github.com/micronaut-projects/micronaut-starter/issues/1960")
     void "test-resources needs db dialect for #featureClass"(BuildTool buildTool, Class<DatabaseDriverFeature> featureClass) {
         given:
-        Options options = new Options(null, null, buildTool)
+        Options options = buildTool == BuildTool.SBT ? new Options(Language.SCALA, TestFramework.JUNIT, buildTool) : new Options(null, null, buildTool)
         GeneratorContext ctx = buildGeneratorContext([R2dbc.NAME, featureClass.NAME], options)
         def feature = ctx.getRequiredFeature(featureClass)
 

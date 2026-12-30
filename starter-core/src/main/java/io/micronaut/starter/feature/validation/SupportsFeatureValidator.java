@@ -79,7 +79,7 @@ public class SupportsFeatureValidator implements FeatureValidator {
 
     @Override
     public void validatePostProcessing(Options options, ApplicationType applicationType, Set<Feature> features) {
-        if (options.getLanguage() != Language.SCALA && BuildToolUtils.hasMicronautPlugin(options.getBuildTool())) {
+        if (options.getLanguage() != Language.SCALA && BuildToolUtils.hasBuildPlugins(options.getBuildTool())) {
             return;
         }
         // The selected features can add features that need a build plugin or don't work with Scala

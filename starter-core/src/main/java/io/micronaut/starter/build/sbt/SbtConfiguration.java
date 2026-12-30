@@ -32,12 +32,12 @@ import java.util.Optional;
  */
 public enum SbtConfiguration implements Ordered {
     /**
-     * A configuration that the generated build defines. The Micronaut compiler plugin reads it.
+     * A configuration of the Micronaut sbt plugin. The Micronaut compiler plugin reads it.
      */
     ANNOTATION_PROCESSOR("AnnotationProcessor"),
     /**
-     * A configuration that the generated build defines if the tests have annotation processors that the application
-     * doesn't have. It extends the one of the application.
+     * A configuration of the Micronaut sbt plugin for annotation processors that only the tests have. It extends the one
+     * of the application.
      */
     TEST_ANNOTATION_PROCESSOR("TestAnnotationProcessor"),
     COMPILE(null),

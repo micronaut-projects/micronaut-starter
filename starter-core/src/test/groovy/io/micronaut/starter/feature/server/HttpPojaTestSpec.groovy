@@ -32,7 +32,7 @@ class HttpPojaTestSpec extends BeanContextSpec implements CommandOutputFixture {
         BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, language, template)
 
         then:
-        BuildToolUtils.hasMicronautPlugin(buildTool)
+        BuildToolUtils.hasBuildPlugins(buildTool)
                 ? template.contains("runtime(\"http_poja\")") || template.contains("<micronaut.runtime>http_poja</micronaut.runtime>")
                 : verifier.hasDependency("io.micronaut.servlet", "micronaut-http-poja-apache", Scope.COMPILE)
 
