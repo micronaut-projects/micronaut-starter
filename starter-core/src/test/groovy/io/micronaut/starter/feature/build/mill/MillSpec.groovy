@@ -96,6 +96,27 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
         feature << ["graalvm", "test-resources", "micronaut-aot", "crac", "jib"]
     }
 
+    void 'the tests start one database for #features'(List<String> features, List<String> urls) {
+        when:
+        Map<String, String> project = generate(ApplicationType.DEFAULT, new Options(Language.JAVA, TestFramework.JUNIT, BuildTool.MILL), features)
+        String testConfiguration = project["src/test/resources/application-test.properties"] ?: ""
+
+        then: 'the build has the container'
+        project["build.mill"].contains("org.testcontainers:testcontainers-postgresql")
+        !project["build.mill"].contains("test-resources")
+
+        and: 'a URL starts it, if that is the only one'
+        testConfiguration.readLines().findAll { it.contains("url=") } == urls
+
+        where:
+        features                                             || urls
+        ["data-jdbc", "postgres", "flyway"]                  || ["datasources.default.url=jdbc\\:tc\\:postgresql\\:14\\:///postgres"]
+        ["data-r2dbc", "postgres"]                           || ["r2dbc.datasources.default.url=r2dbc\\:tc\\:postgresql\\:///db?TC_IMAGE_TAG\\=12"]
+        ["data-r2dbc", "postgres", "flyway"]                 || []
+        ["data-hibernate-reactive", "postgres"]              || []
+        ["data-hibernate-reactive", "postgres", "liquibase"] || []
+    }
+
     void 'the test framework #testFramework with Mill is only for #language'(TestFramework testFramework, Language language, Language other) {
         when:
         generate(ApplicationType.DEFAULT, new Options(language, testFramework, BuildTool.MILL))

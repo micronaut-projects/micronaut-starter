@@ -28,6 +28,7 @@ import io.micronaut.starter.feature.FeaturePhase;
 import io.micronaut.starter.feature.config.ApplicationConfiguration;
 import io.micronaut.starter.feature.config.Configuration;
 import io.micronaut.starter.feature.database.r2dbc.R2dbc;
+import io.micronaut.starter.feature.migration.MigrationFeature;
 import io.micronaut.starter.feature.testcontainers.ContributingTestContainerDependency;
 import io.micronaut.starter.options.TestFramework;
 import io.micronaut.starter.template.StringTemplate;
@@ -66,12 +67,17 @@ public class TestContainers implements Feature {
                 .forEach(f -> ((ContributingTestContainerDependency) f).testContainersDependencies().forEach(generatorContext::addDependency));
         generatorContext.addDependency(ContributingTestContainerDependency.testContainerDependency(ARTIFACT_ID_TESTCONTAINERS));
 
+        // A URL for the reactive driver and one for JDBC start a container each, so the application would not see the
+        // tables that the migration creates
+        boolean migratesReactiveDatabase = generatorContext.hasFeature(MigrationFeature.class)
+                && (generatorContext.hasFeature(R2dbc.class) || generatorContext.hasFeature(HibernateReactiveFeature.class));
+
         generatorContext.getFeature(DatabaseDriverFeature.class).ifPresent(driverFeature -> {
             generatorContext.getFeature(R2dbc.class).ifPresent(driverConfiguration -> {
                 if (driverFeature instanceof SQLServer) {
                     generatorContext.addTemplate("sqlserverEula", new StringTemplate("src/test/resources/container-license-acceptance.txt", "mcr.microsoft.com/mssql/server:2019-CU16-GDR1-ubuntu-20.04"));
                 }
-                r2dbcUrlForDatabaseDriverFeature(driverFeature).ifPresent(url -> {
+                r2dbcUrlForDatabaseDriverFeature(driverFeature).filter(url -> !migratesReactiveDatabase).ifPresent(url -> {
                     Configuration testConfig = generatorContext.getConfiguration("test", ApplicationConfiguration.testConfig());
                     testConfig.put(driverConfiguration.getUrlKey(), url);
                 });
@@ -86,7 +92,7 @@ public class TestContainers implements Feature {
                 if (driverFeature instanceof SQLServer) {
                     generatorContext.addTemplate("sqlserverEula", new StringTemplate("src/test/resources/container-license-acceptance.txt", "mcr.microsoft.com/mssql/server:2019-CU16-GDR1-ubuntu-20.04"));
                 }
-                urlForDatabaseDriverFeature(driverFeature).ifPresent(url -> {
+                urlForDatabaseDriverFeature(driverFeature).filter(url -> !migratesReactiveDatabase).ifPresent(url -> {
                     Configuration testConfig = generatorContext.getConfiguration("test", ApplicationConfiguration.testConfig());
                     testConfig.put(driverConfiguration.getUrlKey(), url);
                     testConfig.put(driverConfiguration.getDriverKey(), driver);
@@ -94,14 +100,11 @@ public class TestContainers implements Feature {
                 artifactIdForDriverFeature(driverFeature).ifPresent(dependencyArtifactId ->
                         generatorContext.addDependency(ContributingTestContainerDependency.testContainerDependency(ARTIFACT_ID_TESTCONTAINERS_PREFIX + dependencyArtifactId)));
             });
-            generatorContext.getFeature(HibernateReactiveFeature.class).ifPresent(hibernateReactiveFeature -> {
-                urlForDatabaseDriverFeature(driverFeature).ifPresent(url -> {
-                    Configuration testConfig = generatorContext.getConfiguration("test", ApplicationConfiguration.testConfig());
-                    testConfig.put(hibernateReactiveFeature.getUrlKey(), url);
-                });
+            if (generatorContext.hasFeature(HibernateReactiveFeature.class)) {
+                // Hibernate Reactive has no driver that starts a container for a URL
                 artifactIdForDriverFeature(driverFeature)
                         .ifPresent(dependencyArtifactId -> generatorContext.addDependency(ContributingTestContainerDependency.testContainerDependency(ARTIFACT_ID_TESTCONTAINERS_PREFIX + dependencyArtifactId)));
-            });
+            }
 
         });
         testContainerArtifactIdByTestFramework(generatorContext.getTestFramework()).ifPresent(testArtifactId -> {
