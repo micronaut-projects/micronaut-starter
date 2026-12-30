@@ -22,13 +22,13 @@ import org.jspecify.annotations.NonNull;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * The content of an sbt build.
  *
  * @param scalaVersion The version of Scala
  * @param micronautVersion The version of the Micronaut platform
- * @param micronautScalaVersion The version of Micronaut Scala
  * @param dependencies The dependencies
  * @param compilerPlugins The plugins of the Scala compiler
  * @param plugins The sbt plugins
@@ -37,17 +37,19 @@ import java.util.Objects;
  */
 public record SbtBuild(@NonNull String scalaVersion,
                        @NonNull String micronautVersion,
-                       @NonNull String micronautScalaVersion,
                        @NonNull List<SbtDependency> dependencies,
                        @NonNull List<SbtDependency> compilerPlugins,
                        @NonNull List<SbtPlugin> plugins,
                        @NonNull List<Repository> repositories) {
 
     /**
-     * @return Whether the tests have annotation processors that the application doesn't have
+     * @return The plugins that the project enables, because sbt doesn't enable them on its own
      */
-    public boolean hasTestAnnotationProcessors() {
-        return dependencies.stream().anyMatch(dependency -> dependency.getConfiguration() == SbtConfiguration.TEST_ANNOTATION_PROCESSOR);
+    @NonNull
+    public String enabledPlugins() {
+        return plugins.stream()
+                .flatMap(plugin -> plugin.enabled().stream())
+                .collect(Collectors.joining(", "));
     }
 
     /**

@@ -24,6 +24,8 @@ import io.micronaut.starter.options.Language
 import io.micronaut.starter.test.CommandSpec
 import spock.lang.Retry
 
+import java.util.zip.ZipFile
+
 /**
  * Generates applications for Scala and sbt, then builds them and runs their tests.
  */
@@ -126,6 +128,24 @@ class GreeterTest:
 
         where:
         [lang, buildTool] << SCALA_BUILD_TOOLS.collect { [Language.SCALA, it] }
+    }
+
+    void 'sbt starts the database that the tests need, and optimizes the packaged application'() {
+        given:
+        generateProject(Language.SCALA, BuildTool.SBT, ["data-jdbc", "postgres", "flyway", "micronaut-aot"])
+
+        when:
+        String output = executeBuild(BuildTool.SBT, testAndPackage(BuildTool.SBT))
+
+        then:
+        buildSucceeded(BuildTool.SBT, output)
+        output.contains("[test-resources]")
+        packaged(BuildTool.SBT)
+
+        and: 'the JAR has the classes of Micronaut AOT'
+        new ZipFile(new File(dir, "target/out/jvm/scala-3.9.0/foo/foo-0.1-all.jar")).withCloseable { jar ->
+            jar.stream().anyMatch { it.name.startsWith("io/micronaut/aot/generated/") }
+        }
     }
 
     private static String testAndPackage(BuildTool buildTool) {

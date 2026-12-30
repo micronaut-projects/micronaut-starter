@@ -9,7 +9,6 @@ import io.micronaut.starter.build.dependencies.Scope
 import io.micronaut.starter.feature.Features
 import io.micronaut.starter.fixture.CommandOutputFixture
 import io.micronaut.starter.options.BuildTool
-import io.micronaut.starter.options.BuildToolUtils
 
 class Neo4jBoltSpec extends ApplicationContextSpec  implements CommandOutputFixture {
 
@@ -48,7 +47,7 @@ class Neo4jBoltSpec extends ApplicationContextSpec  implements CommandOutputFixt
         BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, template)
 
         then:
-        verifier.hasDependency("org.testcontainers", "testcontainers-neo4j", Scope.TEST) == !BuildToolUtils.hasMicronautPlugin(buildTool)
+        !verifier.hasDependency("org.testcontainers", "testcontainers-neo4j", Scope.TEST)
         verifier.hasDependency("io.micronaut.neo4j", "micronaut-neo4j-bolt", Scope.COMPILE)
         !verifier.hasDependency("org.neo4j.test", "neo4j-harness", Scope.TEST_RUNTIME)
 

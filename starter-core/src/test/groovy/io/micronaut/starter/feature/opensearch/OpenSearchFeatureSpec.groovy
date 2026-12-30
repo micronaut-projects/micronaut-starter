@@ -31,9 +31,7 @@ class OpenSearchFeatureSpec extends ApplicationContextSpec implements CommandOut
         }
 
         and:
-        BuildToolUtils.hasMicronautPlugin(buildTool)
-                ? isConfiguredForTestResources(buildTool, verifier, template)
-                : verifier.hasDependency("org.testcontainers", "testcontainers", Scope.TEST)
+        isConfiguredForTestResources(buildTool, verifier, template)
 
         where:
         [opensearchFeature, buildTool] << [beanContext.getBeansOfType(OpenSearchFeature), BuildToolUtils.JVM_BUILD_TOOLS].combinations()
@@ -82,6 +80,8 @@ class OpenSearchFeatureSpec extends ApplicationContextSpec implements CommandOut
             return verifier.hasBuildPlugin("io.micronaut.test-resources") &&
                 template.contains('''testResources {
                                     |        additionalModules.add("opensearch")'''.stripMargin())
+        } else if (buildTool == BuildTool.SBT) {
+            return template.contains('micronautTestResourcesModules := Seq("opensearch"),')
         }
         return false;
     }

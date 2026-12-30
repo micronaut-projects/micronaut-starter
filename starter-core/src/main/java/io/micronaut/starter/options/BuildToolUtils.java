@@ -30,14 +30,14 @@ public final class BuildToolUtils {
     }
 
     /**
-     * Micronaut has plugins for Gradle, Maven and Pyronaut, which among other things build native images, start test
-     * resources and optimize the application ahead of time. There is none for sbt.
+     * Some features need a plugin that only exists for Gradle, Maven and Pyronaut, for example to use CRaC, to publish
+     * a Docker image or to generate the classes of a gRPC service. The Micronaut plugin for sbt has nothing for them.
      *
      * @param buildTool The build tool, or {@code null} if it is not known yet
-     * @return Whether there is a Micronaut plugin for the build tool
+     * @return Whether the build tool has a plugin for each feature that needs one
      * @since 5.3.0
      */
-    public static boolean hasMicronautPlugin(@Nullable BuildTool buildTool) {
+    public static boolean hasBuildPlugins(@Nullable BuildTool buildTool) {
         return buildTool != BuildTool.SBT;
     }
 

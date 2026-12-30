@@ -10,7 +10,6 @@ import io.micronaut.starter.build.BuildTestVerifier
 import io.micronaut.starter.feature.Features
 import io.micronaut.starter.fixture.CommandOutputFixture
 import io.micronaut.starter.options.BuildTool
-import io.micronaut.starter.options.BuildToolUtils
 import spock.lang.Unroll
 
 class MongoSpec extends ApplicationContextSpec implements CommandOutputFixture {
@@ -78,7 +77,7 @@ class MongoSpec extends ApplicationContextSpec implements CommandOutputFixture {
 
         then:
         verifier.hasDependency('io.micronaut.mongodb', "micronaut-mongo-reactive", Scope.COMPILE)
-        verifier.hasDependency('org.testcontainers', "testcontainers-mongodb") == !BuildToolUtils.hasMicronautPlugin(buildTool)
+        !verifier.hasDependency('org.testcontainers', "testcontainers-mongodb")
 
         where:
         buildTool << BuildTool.values()

@@ -32,7 +32,7 @@ class HttpServerJdkSpec extends BeanContextSpec implements CommandOutputFixture 
         BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, language, template)
 
         then:
-        BuildToolUtils.hasMicronautPlugin(buildTool)
+        BuildToolUtils.hasBuildPlugins(buildTool)
                 ? template.contains("runtime(\"http_server_jdk\")") || template.contains("<micronaut.runtime>http_server_jdk</micronaut.runtime>")
                 : verifier.hasDependency("io.micronaut.servlet", "micronaut-http-server-jdk", Scope.COMPILE)
 

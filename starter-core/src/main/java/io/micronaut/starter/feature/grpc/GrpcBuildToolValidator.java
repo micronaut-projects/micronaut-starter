@@ -35,7 +35,7 @@ public class GrpcBuildToolValidator implements FeatureValidator {
 
     @Override
     public void validatePreProcessing(Options options, ApplicationType applicationType, Set<Feature> features) {
-        if (applicationType == ApplicationType.GRPC && !BuildToolUtils.hasMicronautPlugin(options.getBuildTool())) {
+        if (applicationType == ApplicationType.GRPC && !BuildToolUtils.hasBuildPlugins(options.getBuildTool())) {
             throw new IllegalArgumentException("Application type " + applicationType.getName() + " does not support build tool " + options.getBuildTool() + ".");
         }
     }

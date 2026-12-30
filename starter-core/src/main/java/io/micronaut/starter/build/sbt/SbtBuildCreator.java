@@ -58,7 +58,6 @@ public class SbtBuildCreator {
                 .toList();
         return new SbtBuild(Scala.scalaVersion(generatorContext),
                 VersionInfo.getMicronautVersion(),
-                Scala.compilerPlugin(generatorContext).getVersion(),
                 dependencies.get(false),
                 dependencies.get(true),
                 plugins,

@@ -36,6 +36,7 @@ import io.micronaut.starter.options.Language
 import io.micronaut.starter.options.Options
 import io.micronaut.starter.options.TestFramework
 import io.micronaut.starter.rocker.feature.build.sbt.templates.buildSbt
+import io.micronaut.starter.util.VersionInfo
 import spock.lang.Requires
 import spock.lang.TempDir
 
@@ -56,6 +57,7 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         project["project/build.properties"] == "sbt.version=$Sbt.SBT_VERSION\n"
         project["project/plugins.sbt"].contains('addSbtPlugin("com.eed3si9n" % "sbt-assembly" % ')
         project["project/plugins.sbt"].contains('addSbtPlugin("com.github.sbt.junit" % "sbt-jupiter-interface" % ')
+        project["project/plugins.sbt"].contains('addSbtPlugin("io.micronaut.scala" % "sbt-micronaut" % ')
         project[".gitignore"].contains(".bsp/")
 
         and: 'no file of another build tool'
@@ -67,21 +69,28 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         getClass().getResource("/sbt/sbt").text.contains(Sbt.SBT_VERSION)
     }
 
-    void 'the build runs the Micronaut compiler plugin with the annotation processors'() {
+    void 'the Micronaut plugin sets up the build'() {
         when:
         String build = new BuildBuilder(beanContext, BuildTool.SBT).render()
         BuildTestVerifier verifier = BuildTestUtil.verifier(BuildTool.SBT, Language.SCALA, build)
 
         then:
-        verifier.hasBom("io.micronaut.platform", "micronaut-platform", Scope.COMPILE)
+        build.contains('.enablePlugins(MicronautPlugin)\n')
+        build.contains("micronautVersion := \"$VersionInfo.micronautVersion\",\n")
         verifier.hasAnnotationProcessor("io.micronaut.serde", "micronaut-serde-processor")
         verifier.hasDependency("io.micronaut", "micronaut-http-server-netty", Scope.COMPILE)
-        verifier.hasDependency("io.micronaut.scala", "micronaut-runtime-scala", Scope.RUNTIME)
         verifier.hasDependency("io.micronaut.test", "micronaut-test-junit5", Scope.TEST)
-        build.contains('addCompilerPlugin(("io.micronaut.scala" % "micronaut-inject-scala" % micronautScalaVersion).cross(CrossVersion.full))')
-        build.contains('Compile / managedClasspath ++= Classpaths.managedJars(AnnotationProcessor, ')
         build.contains('Compile / mainClass := Some("example.micronaut.Application")')
         build.contains('assembly / assemblyJarName := s"${name.value}-${version.value}-all.jar"')
+
+        and: 'as with the other build tools, only on demand'
+        build.contains('micronautValidationEnabled := false,')
+
+        and: 'nothing that the plugin adds'
+        ["micronaut-platform", "micronaut-inject-scala", "micronaut-runtime-scala", "fork", "managedClasspath"].every { !build.contains(it) }
+
+        and: 'nothing that needs a feature'
+        ["micronautAotEnabled", "micronautTestResources", "nativeImage", "NativeImagePlugin"].every { !build.contains(it) }
     }
 
     void 'a dependency with the scope #scope is in the configuration #configuration'(Scope scope, SbtConfiguration configuration) {
@@ -130,9 +139,6 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         given:
         def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))
 
-        expect: 'no configuration without a dependency for it'
-        !new BuildBuilder(beanContext, BuildTool.SBT).render().contains("TestAnnotationProcessor")
-
         when:
         context.addDependency(Dependency.builder().groupId("com.example").artifactId("processor").version("1.0").testAnnotationProcessor())
         String build = build(context)
@@ -141,10 +147,6 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         then:
         verifier.hasTestAnnotationProcessor("com.example", "processor")
         !verifier.hasAnnotationProcessor("com.example", "processor")
-        build.contains('val TestAnnotationProcessor = config("testAnnotationProcessor").extend(AnnotationProcessor).hide\n')
-        build.contains('.configs(AnnotationProcessor, TestAnnotationProcessor)')
-        build.contains('Compile / managedClasspath ++= Classpaths.managedJars(AnnotationProcessor, ')
-        build.contains('Test / managedClasspath ++= Classpaths.managedJars(TestAnnotationProcessor, ')
     }
 
     void 'a module with the scopes #scopes cannot have two versions'(List<Scope> scopes) {
@@ -337,7 +339,6 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
 
         then:
         build.contains(expected)
-        build.contains('addCompilerPlugin(("io.micronaut.scala" % "micronaut-inject-scala" % micronautScalaVersion).cross(CrossVersion.full))')
 
         where:
         artifactId             || expected
@@ -366,39 +367,12 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         "plugin_3"             || 'addCompilerPlugin(("com.example" % "plugin_3" % "1.0").exclude("com.example", "excluded")),'
     }
 
-    void 'the build adds another compiler plugin of Micronaut Scala with the version #version'(String version, String expected) {
-        given:
-        def context = buildGeneratorContext([], { c -> }, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT))
-
-        when:
-        context.addDependency(Dependency.builder()
-                .groupId("io.micronaut.scala")
-                .artifactId("micronaut-other-plugin_" + Scala.scalaVersion(context))
-                .version(version ?: Scala.compilerPlugin(context).version)
-                .scope(Scope.SCALA_COMPILER_PLUGIN))
-        String build = build(context)
-
-        then:
-        build.contains('addCompilerPlugin(("io.micronaut.scala" % "micronaut-other-plugin" % ' + expected + ').cross(CrossVersion.full)),')
-        build.contains('addCompilerPlugin(("io.micronaut.scala" % "micronaut-inject-scala" % micronautScalaVersion).cross(CrossVersion.full)),')
-
-        where:
-        version  || expected
-        null     || 'micronautScalaVersion'
-        "99.0.0" || '"99.0.0"'
-    }
-
-    void 'the version of a dependency is the value of the build that holds it'() {
+    void 'the bill of materials holds the version of a dependency'() {
         when:
         String build = new BuildBuilder(beanContext, BuildTool.SBT).render()
         BuildTestVerifier verifier = BuildTestUtil.verifier(BuildTool.SBT, Language.SCALA, build)
 
         then:
-        verifier.hasDependency("io.micronaut.scala", "micronaut-runtime-scala", Scope.RUNTIME, SbtDependency.MICRONAUT_SCALA_VERSION, true)
-        !verifier.hasDependency("io.micronaut.scala", "micronaut-runtime-scala", Scope.RUNTIME, "scalaVersion", true)
-        !verifier.hasManagedDependency("io.micronaut.scala", "micronaut-runtime-scala", Scope.RUNTIME, "micronaut.scala.version")
-
-        and: 'the bill of materials holds the others'
         verifier.hasManagedDependency("io.micronaut", "micronaut-http-server-netty", Scope.COMPILE, "micronaut.core.version")
         !verifier.hasDependency("io.micronaut", "micronaut-http-server-netty", Scope.COMPILE, "micronaut.core.version", true)
     }
@@ -428,7 +402,97 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         temporaryDirectory.resolve("project").toFile().list().length == 0
     }
 
-    void 'the #feature feature needs a Micronaut plugin, which sbt lacks'(String feature) {
+    void 'the graalvm feature enables the plugin for native executables'() {
+        when:
+        String build = new BuildBuilder(beanContext, BuildTool.SBT).features(["graalvm"]).render()
+
+        then:
+        build.contains('.enablePlugins(MicronautPlugin, NativeImagePlugin)\n')
+        build.contains('nativeImageInstalled := true,')
+    }
+
+    void 'the micronaut-aot feature turns the optimizations on'() {
+        when:
+        Map<String, String> project = generate(ApplicationType.DEFAULT, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT), features)
+
+        then:
+        project["build.sbt"].contains('micronautAotEnabled := true,')
+
+        and: 'the plugin has the optimizers and their settings'
+        !project["build.sbt"].contains('micronaut-security-aot')
+        project.keySet().every { !it.startsWith("aot-") }
+
+        where:
+        features << [["micronaut-aot"], ["micronaut-aot", "graalvm", "security-oauth2", "security-jwt"]]
+    }
+
+    void 'a database for #features comes from Test Resources with the modules #modules'(List<String> features, String modules) {
+        when:
+        Map<String, String> project = generate(ApplicationType.DEFAULT, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT), features)
+        String build = project["build.sbt"]
+
+        then:
+        build.contains('micronautTestResourcesEnabled := true,')
+        modules ? build.contains("micronautTestResourcesModules := Seq($modules),") : !build.contains('micronautTestResourcesModules')
+
+        and: 'the plugin adds the client'
+        !build.contains('micronaut-test-resources-client')
+        !build.contains('testcontainers')
+
+        where:
+        features                                || modules
+        ["data-jdbc", "postgres"]               || null
+        ["jdbc-hikari", "postgres"]             || '"jdbc-postgresql"'
+        ["r2dbc", "mysql"]                      || '"r2dbc-mysql"'
+        ["opensearch-restclient"]               || '"opensearch"'
+        ["jdbc-hikari", "postgres", "opensearch-restclient"] || '"jdbc-postgresql", "opensearch"'
+    }
+
+    void 'the server of Test Resources gets the JDBC driver of #features from the tests'(List<String> features, boolean expected) {
+        when:
+        String build = new BuildBuilder(beanContext, BuildTool.SBT).features(features).render()
+        BuildTestVerifier verifier = BuildTestUtil.verifier(BuildTool.SBT, Language.SCALA, build)
+
+        then:
+        verifier.hasDependency("org.postgresql", "postgresql", Scope.TEST) == expected
+
+        where:
+        features                                              || expected
+        ["data-r2dbc", "postgres"]                            || true
+        ["data-hibernate-reactive", "postgres"]               || true
+        ["data-jdbc", "postgres"]                             || false
+    }
+
+    void 'Testcontainers replaces Test Resources'() {
+        when:
+        String build = new BuildBuilder(beanContext, BuildTool.SBT).features(["data-jdbc", "postgres", "testcontainers"]).render()
+        BuildTestVerifier verifier = BuildTestUtil.verifier(BuildTool.SBT, Language.SCALA, build)
+
+        then:
+        verifier.hasDependency("org.testcontainers", "testcontainers-postgresql", Scope.TEST)
+        !build.contains('micronautTestResources')
+    }
+
+    void 'the plugin adds the control panel to development mode'() {
+        when:
+        Map<String, String> project = generate(ApplicationType.DEFAULT, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT), ["control-panel"])
+
+        then:
+        project["build.sbt"].contains('"io.micronaut" % "micronaut-management" % "*",')
+        !project["build.sbt"].contains('control-panel')
+        project.keySet().any { it.startsWith("src/main/resources/application-dev") }
+    }
+
+    void 'the archive for AWS Lambda has no native executable'() {
+        when:
+        generate(ApplicationType.DEFAULT, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT), ["aws-lambda", "graalvm"])
+
+        then:
+        IllegalArgumentException e = thrown()
+        e.message == "sbt, AWS Lambda and GraalVM are not yet supported"
+    }
+
+    void 'the #feature feature needs a plugin that sbt lacks'(String feature) {
         when:
         generate(ApplicationType.DEFAULT, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.SBT), [feature])
 
@@ -437,7 +501,7 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         e.message.contains("Feature $feature does not support build tool sbt.")
 
         where:
-        feature << ["graalvm", "test-resources", "micronaut-aot", "crac", "jib"]
+        feature << ["crac", "jib", "github-workflow-docker-registry", "github-workflow-graal-docker-registry"]
     }
 
     void 'a gRPC application needs a protobuf plugin, which the sbt build lacks'() {
@@ -459,15 +523,6 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
 
         where:
         language << [Language.JAVA, Language.KOTLIN, Language.GROOVY]
-    }
-
-    void 'the results of the forked tests survive an interrupted thread that logs'() {
-        when:
-        String build = new BuildBuilder(beanContext, BuildTool.SBT).render()
-
-        then: 'see https://github.com/sbt/sbt/issues/10225'
-        build.contains('Test / fork := true')
-        build.contains('Test / testPersistentWorker := true')
     }
 
     private String build(GeneratorContext context) {

@@ -7,7 +7,6 @@ import io.micronaut.starter.build.BuildTestVerifier
 import io.micronaut.starter.build.dependencies.Scope
 import io.micronaut.starter.options.BuildTool
 import io.micronaut.starter.options.Language
-import io.micronaut.starter.options.BuildToolUtils
 import spock.lang.Unroll
 
 class PostgreSQLSpec extends ApplicationContextSpec {
@@ -23,8 +22,7 @@ class PostgreSQLSpec extends ApplicationContextSpec {
 
         then:
         verifier.hasDependency("org.postgresql", "postgresql", Scope.RUNTIME)
-        // Without Micronaut Test Resources, the tests start the database with Testcontainers
-        verifier.hasDependency("org.apache.commons", "commons-compress", Scope.TEST) == !BuildToolUtils.hasMicronautPlugin(buildTool)
+        !verifier.hasDependency("org.apache.commons", "commons-compress", Scope.TEST)
 
         when:
         template = new BuildBuilder(beanContext, buildTool).features(['postgres', 'testcontainers']).language(language).render()

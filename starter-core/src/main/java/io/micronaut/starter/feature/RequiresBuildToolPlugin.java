@@ -21,13 +21,13 @@ import io.micronaut.starter.options.BuildToolUtils;
 /**
  * A feature that needs a plugin of the build tool which doesn't exist for sbt.
  *
- * @see BuildToolUtils#hasMicronautPlugin(BuildTool)
+ * @see BuildToolUtils#hasBuildPlugins(BuildTool)
  * @since 5.3.0
  */
 public interface RequiresBuildToolPlugin extends Feature {
 
     @Override
     default boolean supports(BuildTool buildTool) {
-        return BuildToolUtils.hasMicronautPlugin(buildTool);
+        return BuildToolUtils.hasBuildPlugins(buildTool);
     }
 }

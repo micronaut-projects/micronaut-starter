@@ -23,7 +23,9 @@ import io.micronaut.starter.feature.migration.Liquibase
 import io.micronaut.starter.fixture.CommandOutputFixture
 import io.micronaut.starter.options.BuildTool
 import io.micronaut.starter.options.BuildToolUtils
+import io.micronaut.starter.options.Language
 import io.micronaut.starter.options.Options
+import io.micronaut.starter.options.TestFramework
 import spock.lang.Shared
 
 class DataR2dbcSpec extends ApplicationContextSpec implements CommandOutputFixture {
@@ -338,7 +340,7 @@ class DataR2dbcSpec extends ApplicationContextSpec implements CommandOutputFixtu
 
     void "test config #driver and build #buildTool"(BuildTool buildTool, Class<DatabaseDriverFeature> featureClass) {
         given:
-        Options options = new Options(null, null, buildTool)
+        Options options = buildTool == BuildTool.SBT ? new Options(Language.SCALA, TestFramework.JUNIT, buildTool) : new Options(null, null, buildTool)
         GeneratorContext ctx = buildGeneratorContext([DataR2dbc.NAME, featureClass.NAME], options)
         def feature = ctx.getRequiredFeature(featureClass)
         def dialect = feature.dataDialect
@@ -357,7 +359,7 @@ class DataR2dbcSpec extends ApplicationContextSpec implements CommandOutputFixtu
         }
 
         where:
-        [buildTool, featureClass] << [BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasMicronautPlugin(it) }, [H2, PostgreSQL, MySQL, MariaDB, Oracle, SQLServer]].combinations()
+        [buildTool, featureClass] << [BuildToolUtils.JVM_BUILD_TOOLS, [H2, PostgreSQL, MySQL, MariaDB, Oracle, SQLServer]].combinations()
         driver = featureClass.simpleName
         isH2 = featureClass == H2
     }

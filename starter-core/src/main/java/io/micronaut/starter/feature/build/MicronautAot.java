@@ -30,7 +30,6 @@ import io.micronaut.starter.build.dependencies.Scope;
 import io.micronaut.starter.build.gradle.GradlePlugin;
 import io.micronaut.starter.feature.DefaultFeature;
 import io.micronaut.starter.feature.Feature;
-import io.micronaut.starter.feature.RequiresBuildToolPlugin;
 import io.micronaut.starter.rocker.feature.build.maven.templates.aot;
 import io.micronaut.starter.feature.graalvm.GraalVM;
 import io.micronaut.starter.feature.security.SecurityJWT;
@@ -48,7 +47,7 @@ import java.util.Set;
 
 @Requires(property = "micronaut.starter.feature.micronaut.aot.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class MicronautAot implements RequiresBuildToolPlugin, DefaultFeature, JvmPackagingFeature {
+public class MicronautAot implements DefaultFeature, JvmPackagingFeature {
     public static final String FEATURE_NAME_AOT = "micronaut-aot";
 
     private static final String GRADLE_PLUGIN_ID = "io.micronaut.aot";
@@ -85,6 +84,10 @@ public class MicronautAot implements RequiresBuildToolPlugin, DefaultFeature, Jv
 
     @Override
     public void apply(GeneratorContext generatorContext) {
+        if (generatorContext.getBuildTool() == BuildTool.SBT) {
+            // The sbt plugin has the optimizers, and the build only turns them on
+            return;
+        }
         addAotPluginsDependencies(generatorContext);
         if (generatorContext.getBuildTool().isGradle()) {
             addAotGradlePlugin(generatorContext);
@@ -180,11 +183,7 @@ public class MicronautAot implements RequiresBuildToolPlugin, DefaultFeature, Jv
 
     @Override
     public boolean shouldApply(ApplicationType applicationType, Options options, Set<Feature> selectedFeatures) {
-        return options.getLanguage() != Language.PYTHON;
-    }
-
-    @Override
-    public boolean supports(BuildTool buildTool) {
-        return JvmPackagingFeature.super.supports(buildTool) && RequiresBuildToolPlugin.super.supports(buildTool);
+        // With sbt, the optimized classes are in the JAR that every task uses. The other build tools have a task or a property for it
+        return options.getLanguage() != Language.PYTHON && options.getBuildTool() != BuildTool.SBT;
     }
 }
