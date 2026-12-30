@@ -21,7 +21,7 @@ import io.micronaut.core.util.StringUtils;
 import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
-import io.micronaut.starter.options.BuildTool;
+import io.micronaut.starter.options.BuildToolUtils;
 import io.micronaut.starter.options.TestFramework;
 import io.micronaut.starter.template.RockerTemplate;
 import io.micronaut.starter.rocker.feature.kotlin.templates.projectConfig;
@@ -62,8 +62,8 @@ public class KoTest implements JvmTestFeature {
     @Override
     public void doApply(GeneratorContext generatorContext) {
         generatorContext.addTemplate("koTestConfig", new RockerTemplate("src/test/kotlin/{packagePath}/ProjectConfig.kt", projectConfig.template(generatorContext.getProject().getPackageName())));
-        // Only for Maven, these dependencies are applied by the Micronaut Gradle Plugin
-        if (generatorContext.getBuildTool() == BuildTool.MAVEN) {
+        // The Micronaut Gradle Plugin applies these dependencies
+        if (BuildToolUtils.listsRuntimeDependencies(generatorContext.getBuildTool())) {
             generatorContext.addDependency(DEPENDENCY_MICRONAUT_TEST_KOTEST);
             generatorContext.addDependency(DEPENDENCY_KOTEST_RUNNER_JUNIT_5_JVM);
             generatorContext.addDependency(DEPENDENCY_KOTEST_ASSERTIONS_CORE_JVM);

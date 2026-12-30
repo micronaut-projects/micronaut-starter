@@ -75,6 +75,11 @@ public class Kapt implements KotlinSupportFeature, DefaultFeature {
     }
 
     @Override
+    public boolean supports(BuildTool buildTool) {
+        return KotlinSupportFeature.super.supports(buildTool) && buildTool != BuildTool.MILL;
+    }
+
+    @Override
     public boolean shouldApply(ApplicationType applicationType, Options options, Set<Feature> selectedFeatures) {
         return options.getBuildTool() == BuildTool.MAVEN &&
                 KotlinSupportFeature.shouldApply(options.getLanguage(), options.getTestFramework()) && selectedFeatures.stream().noneMatch(KotlinSupportFeature.class::isInstance);

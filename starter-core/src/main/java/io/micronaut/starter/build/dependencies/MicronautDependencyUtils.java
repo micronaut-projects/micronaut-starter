@@ -298,7 +298,7 @@ public final class MicronautDependencyUtils {
                                                          @NonNull String propertyName,
                                                          boolean requiresPriority) {
         return switch (buildTool) {
-            case GRADLE, GRADLE_KOTLIN, SBT -> Dependency.builder()
+            case GRADLE, GRADLE_KOTLIN, SBT, MILL -> Dependency.builder()
                     .groupId(groupId)
                     .artifactId(artifactId)
                     .annotationProcessor();
@@ -323,7 +323,7 @@ public final class MicronautDependencyUtils {
                                                          @NonNull String propertyName,
                                                          boolean requiresPriority) {
         return switch (buildTool) {
-            case GRADLE, GRADLE_KOTLIN, SBT -> Dependency.builder()
+            case GRADLE, GRADLE_KOTLIN, SBT, MILL -> Dependency.builder()
                     .groupId(groupId)
                     .artifactId(artifactId)
                     .testAnnotationProcessor();

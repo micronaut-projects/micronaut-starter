@@ -42,7 +42,7 @@ class PicocliSpec extends ApplicationContextSpec {
         }
 
         where:
-        [language, buildTool] << [LanguageUtils.JVM_LANGUAGES - Language.SCALA, BuildTool.values()].combinations().findAll { it -> supportedLanguages(it[1]).contains(it[0]) }
+        [language, buildTool] << [LanguageUtils.JVM_LANGUAGES - Language.SCALA, BuildTool.values()].combinations().findAll { it -> supportedLanguages(it[1]).contains(it[0]) && it != [Language.KOTLIN, BuildTool.MILL] }
     }
 
     void 'test maven cli app JAVA contains picocli-gen as annotation processor'() {

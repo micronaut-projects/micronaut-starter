@@ -52,10 +52,16 @@ public class SupportsFeatureValidator implements FeatureValidator {
             sb.append(options.getLanguage() + " applications must use the " + TestFramework.JUNIT + " test framework. ");
         }
         if (options.getLanguage() == Language.SCALA && options.getBuildTool() == BuildTool.MAVEN) {
-            sb.append(options.getLanguage() + " applications must use the " + BuildTool.GRADLE + ", " + BuildTool.GRADLE_KOTLIN + " or " + BuildTool.SBT + " build tool. ");
+            sb.append(options.getLanguage() + " applications must use the " + BuildTool.GRADLE + ", " + BuildTool.GRADLE_KOTLIN + ", " + BuildTool.SBT + " or " + BuildTool.MILL + " build tool. ");
         }
         if (options.getBuildTool() == BuildTool.SBT && options.getLanguage() != Language.SCALA) {
             sb.append("You can only use " + BuildTool.SBT + " build tool with " + Language.SCALA + ". ");
+        }
+        if (options.getBuildTool() == BuildTool.MILL && options.getLanguage() != Language.SCALA
+                && options.getTestFramework() != TestFramework.PYTEST
+                && !options.getTestFramework().getSupportedLanguages().contains(options.getLanguage())) {
+            sb.append("With the " + BuildTool.MILL + " build tool you can only use " + options.getTestFramework() + " testing framework with "
+                    + options.getTestFramework().getDefaultLanguage() + ". ");
         }
         for (Feature feature : features) {
             if (!feature.supports(applicationType, options)) {

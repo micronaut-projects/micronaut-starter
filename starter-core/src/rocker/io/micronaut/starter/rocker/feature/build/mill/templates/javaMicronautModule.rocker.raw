@@ -1,0 +1,39 @@
+@import io.micronaut.starter.application.Project
+@import io.micronaut.starter.build.Repository
+@import io.micronaut.starter.rocker.feature.build.mill.templates.millRepositories
+@import java.util.List
+
+@args (Project project, List<Repository> repositories, String targetJdk, boolean testAnnotationProcessors)
+
+trait MicronautModule extends MavenModule {@(testAnnotationProcessors ? " outer =>" : "")
+  def micronautVersion: String
+@millRepositories.template(repositories)
+
+  def bomMvnDeps = Seq(mvn"io.micronaut.platform:micronaut-platform:$micronautVersion")
+
+  // An incremental build doesn't delete the classes that annotation processors generated for a deleted class
+  def zincIncrementalCompilation = false
+
+  def javacOptions = Seq(
+    "--release", "@targetJdk",
+    "-parameters",
+    "-Amicronaut.processing.incremental=true",
+    "-Amicronaut.processing.group=@project.getPackageName()",
+    "-Amicronaut.processing.module=@project.getName()",
+    "-Amicronaut.processing.annotations=@project.getPackageName().*"
+  )
+
+  trait MicronautTests extends MavenTests {
+@if (testAnnotationProcessors) {
+    // The tests run the annotation processors of the application and their own
+    def annotationProcessorsMvnDeps = outer.annotationProcessorsMvnDeps()
+
+    def annotationProcessorsJavacOptions = Task {
+      Seq("-processorpath", annotationProcessorsResolvedMvnDeps().map(_.path).mkString(java.io.File.pathSeparator))
+    }
+
+}
+    // The tests of an application share its ports and resources
+    def testParallelism = false
+  }
+}
