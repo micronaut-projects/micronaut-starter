@@ -1,0 +1,62 @@
+@import io.micronaut.starter.build.mill.MillBuild
+@import io.micronaut.starter.build.mill.MillDependencies
+@import io.micronaut.starter.build.mill.MillDependency
+
+@args (MillBuild millBuild)
+
+//| mill-version: @millBuild.millVersion()
+//| mill-jvm-version: system
+package build
+
+import mill.*
+@for (String name : millBuild.imports()) {
+import @name
+}
+
+object `package` extends MicronautModule {
+@for ((String name, String version) : millBuild.versions()) {
+  def @name = "@version"
+}
+@if (millBuild.mainClass() != null) {
+  def mainClass = Some("@millBuild.mainClass()")
+}
+
+@if (!millBuild.boms().isEmpty()) {
+  def bomMvnDeps = super.bomMvnDeps() ++ Seq(
+@for ((ForIterator i, MillDependency bom) : millBuild.boms()) {
+    @bom.toSnippet()@(i.last() ? "" : ",")
+}
+  )
+
+}
+@for (MillDependencies dependencies : millBuild.dependencies()) {
+  @dependencies.toDefinition()Seq(
+@for ((ForIterator i, MillDependency dependency) : dependencies.dependencies()) {
+    @dependency.toSnippet()@(i.last() ? "" : ",")
+}
+  )
+
+}
+  object test extends MicronautTests, @millBuild.testModule() {
+@if (!millBuild.testBoms().isEmpty()) {
+    def bomMvnDeps = super.bomMvnDeps() ++ Seq(
+@for ((ForIterator i, MillDependency bom) : millBuild.testBoms()) {
+      @bom.toSnippet()@(i.last() ? "" : ",")
+}
+    )
+
+}
+@for ((ForIterator j, MillDependencies dependencies) : millBuild.testDependencies()) {
+    @dependencies.toDefinition()Seq(
+@for ((ForIterator i, MillDependency dependency) : dependencies.dependencies()) {
+      @dependency.toSnippet()@(i.last() ? "" : ",")
+}
+    )
+@if (!j.last()) {
+
+}
+}
+  }
+}
+
+@millBuild.micronautModule()

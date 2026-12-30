@@ -1,0 +1,59 @@
+@import io.micronaut.starter.application.Project
+@import io.micronaut.starter.build.Repository
+@import io.micronaut.starter.rocker.feature.build.mill.templates.millRepositories
+@import java.util.List
+
+@args (Project project, List<Repository> repositories, String targetJdk, boolean jpa)
+
+trait MicronautModule extends KotlinMavenModule, KspModule { outer =>
+  def micronautVersion: String
+@millRepositories.template(repositories)
+
+  def bomMvnDeps = Seq(mvn"io.micronaut.platform:micronaut-platform:$micronautVersion")
+
+  // Micronaut AOP extends the classes it applies advice to, which are final in Kotlin
+  def kotlincPluginMvnDeps = Seq(
+@if (jpa) {
+    mvn"org.jetbrains.kotlin:kotlin-noarg-compiler-plugin-embeddable:${kotlinVersion()}",
+}
+    mvn"org.jetbrains.kotlin:kotlin-allopen-compiler-plugin-embeddable:${kotlinVersion()}"
+  )
+
+  def kotlincOptions = Seq(
+    "-Xjdk-release=@targetJdk",
+    "-java-parameters",
+@if (jpa) {
+    "-P", "plugin:org.jetbrains.kotlin.noarg:preset=jpa",
+}
+    "-P", "plugin:org.jetbrains.kotlin.allopen:annotation=io.micronaut.aop.Around"
+  )
+
+  def kspJvmTarget = "@targetJdk"
+
+  def kspProcessorOptions = Task {
+    super.kspProcessorOptions() ++ Map(
+      "micronaut.processing.incremental" -> "true",
+      "micronaut.processing.group" -> "@project.getPackageName()",
+      "micronaut.processing.module" -> "@project.getName()",
+      "micronaut.processing.annotations" -> "@project.getPackageName().*"
+    )
+  }
+
+  // The classes and resources that Micronaut generates belong to the application
+  def resources = Task {
+    super.resources() ++ Seq(generatedSourcesWithKsp().classes, generatedSourcesWithKsp().resources)
+  }
+
+  trait MicronautTests extends KotlinMavenTests, KspTests {
+    def kotlinSymbolProcessors = outer.kotlinSymbolProcessors()
+
+    def kspProcessorOptions = outer.kspProcessorOptions()
+
+    def resources = Task {
+      super.resources() ++ Seq(generatedSourcesWithKsp().classes, generatedSourcesWithKsp().resources)
+    }
+
+    // The tests of an application share its ports and resources
+    def testParallelism = false
+  }
+}

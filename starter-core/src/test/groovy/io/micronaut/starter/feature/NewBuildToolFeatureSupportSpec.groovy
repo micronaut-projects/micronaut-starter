@@ -26,7 +26,7 @@ import io.micronaut.starter.options.Options
 import io.micronaut.starter.options.TestFramework
 
 /**
- * Generates an application with each feature for Scala. A feature that doesn't support
+ * Generates an application with each feature for Scala, and for each language with Mill. A feature that doesn't support
  * the language or the build tool must be rejected, instead of leaving out a part of the application.
  */
 class NewBuildToolFeatureSupportSpec extends ApplicationContextSpec implements CommandOutputFixture {
@@ -34,7 +34,11 @@ class NewBuildToolFeatureSupportSpec extends ApplicationContextSpec implements C
     private static final List<List> COMBINATIONS = [
             [Language.SCALA, BuildTool.GRADLE_KOTLIN],
             [Language.SCALA, BuildTool.GRADLE],
-            [Language.SCALA, BuildTool.SBT]
+            [Language.SCALA, BuildTool.SBT],
+            [Language.SCALA, BuildTool.MILL],
+            [Language.JAVA, BuildTool.MILL],
+            [Language.KOTLIN, BuildTool.MILL],
+            [Language.GROOVY, BuildTool.MILL]
     ]
 
     void 'each feature of a #applicationType application works or is rejected for #language with #buildTool'(
@@ -79,12 +83,15 @@ class NewBuildToolFeatureSupportSpec extends ApplicationContextSpec implements C
         problems
     }
 
-    void "the hidden feature sbt is rejected for another build tool"() {
+    void "the hidden feature #feature is rejected for another build tool"(String feature) {
         when:
-        generate(ApplicationType.DEFAULT, new Options(Language.JAVA, TestFramework.JUNIT, BuildTool.GRADLE), ["sbt"])
+        generate(ApplicationType.DEFAULT, new Options(Language.JAVA, TestFramework.JUNIT, BuildTool.GRADLE), [feature])
 
         then:
         IllegalArgumentException e = thrown()
-        e.message.contains("Feature sbt does not support build tool gradle.")
+        e.message.contains("Feature $feature does not support build tool gradle.")
+
+        where:
+        feature << ["sbt", "mill"]
     }
 }

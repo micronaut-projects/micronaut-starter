@@ -53,4 +53,7 @@ jobs:
         cache: sbt
     - name: Build with sbt
       run: ./sbt test assembly
+} else if (buildTool.equals(BuildTool.MILL)) {
+    - name: Build with Mill
+      run: ./mill test + assembly
 }

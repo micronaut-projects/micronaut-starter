@@ -21,5 +21,6 @@ class BuildToolSpec extends Specification {
         BuildTool.GRADLE || "build/libs/foo-*-all.jar"
         BuildTool.MAVEN  || "target/foo-*.jar"
         BuildTool.SBT    || "target/out/jvm/scala-*/foo/foo-*-all.jar"
+        BuildTool.MILL   || "out/assembly.dest/out.jar"
     }
 }

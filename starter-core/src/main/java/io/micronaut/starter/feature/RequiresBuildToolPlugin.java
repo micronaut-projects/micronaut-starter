@@ -19,7 +19,7 @@ import io.micronaut.starter.options.BuildTool;
 import io.micronaut.starter.options.BuildToolUtils;
 
 /**
- * A feature that needs a plugin of the build tool which doesn't exist for sbt.
+ * A feature that needs a plugin of the build tool which doesn't exist for sbt and Mill.
  *
  * @see BuildToolUtils#hasBuildPlugins(BuildTool)
  * @since 5.3.0

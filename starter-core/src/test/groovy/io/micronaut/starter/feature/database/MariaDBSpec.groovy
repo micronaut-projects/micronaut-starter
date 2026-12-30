@@ -6,6 +6,7 @@ import io.micronaut.starter.build.BuildTestUtil
 import io.micronaut.starter.build.BuildTestVerifier
 import io.micronaut.starter.build.dependencies.Scope
 import io.micronaut.starter.options.BuildTool
+import io.micronaut.starter.options.BuildToolUtils
 import io.micronaut.starter.options.Language
 import spock.lang.Unroll
 
@@ -19,7 +20,8 @@ class MariaDBSpec extends ApplicationContextSpec {
 
         then:
         verifier.hasDependency("org.mariadb.jdbc", "mariadb-java-client", Scope.RUNTIME)
-        !verifier.hasDependency("org.apache.commons", "commons-compress", Scope.TEST)
+        // Without Micronaut Test Resources, the tests start the database with Testcontainers
+        verifier.hasDependency("org.apache.commons", "commons-compress", Scope.TEST) == !BuildToolUtils.hasMicronautPlugin(buildTool)
 
         when:
         template = new BuildBuilder(beanContext, buildTool).features(['mariadb', 'testcontainers']).language(language).render()

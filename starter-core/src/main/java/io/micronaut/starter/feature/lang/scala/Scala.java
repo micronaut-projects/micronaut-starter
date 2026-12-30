@@ -77,6 +77,17 @@ public class Scala implements LanguageFeature, LanguageSpecificFeature {
         return generatorContext.resolveCoordinate(ARTIFACT_ID_PREFIX_MICRONAUT_INJECT_SCALA + scalaVersion(generatorContext));
     }
 
+    /**
+     * @param generatorContext Generator context
+     * @param dependency A dependency
+     * @return Whether it is a module of Micronaut Scala with the version that the Scala application uses
+     */
+    public static boolean isMicronautScalaVersion(@NonNull GeneratorContext generatorContext, @NonNull Dependency dependency) {
+        return generatorContext.getLanguage() == Language.SCALA
+                && MicronautDependencyUtils.GROUP_ID_MICRONAUT_SCALA.equals(dependency.getGroupId())
+                && compilerPlugin(generatorContext).getVersion().equals(dependency.getVersion());
+    }
+
     @Override
     @NonNull
     public String getName() {
@@ -104,9 +115,12 @@ public class Scala implements LanguageFeature, LanguageSpecificFeature {
             // sbt adds the Scala library, and the Micronaut sbt plugin the rest
             return;
         }
-        generatorContext.addDependency(Dependency.builder()
-                .lookupArtifactId(ARTIFACT_ID_SCALA_LIBRARY)
-                .compile());
+        if (generatorContext.getBuildTool().isGradle()) {
+            // Mill adds the Scala library on its own
+            generatorContext.addDependency(Dependency.builder()
+                    .lookupArtifactId(ARTIFACT_ID_SCALA_LIBRARY)
+                    .compile());
+        }
         generatorContext.addDependency(Dependency.builder()
                 .lookupArtifactId(compilerPlugin(generatorContext).getArtifactId())
                 .scope(Scope.SCALA_COMPILER_PLUGIN));

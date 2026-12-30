@@ -77,12 +77,12 @@ class SelectOptionsTest extends Specification {
 
         then: "We have all the build tools options"
         def buildOpts = selectOptions.build.options
-        buildOpts.size() == 4
+        buildOpts.size() == 5
 
         then: "We get the correct build tool default"
         selectOptions.build.defaultOption.value == BuildTool.DEFAULT_OPTION
 
-        [BuildTool.GRADLE, BuildTool.GRADLE_KOTLIN, BuildTool.MAVEN, BuildTool.SBT].each { t ->
+        [BuildTool.GRADLE, BuildTool.GRADLE_KOTLIN, BuildTool.MAVEN, BuildTool.SBT, BuildTool.MILL].each { t ->
             then: "We can find the ${t.name()} build tool"
             buildOpts.find {so -> t == so.value} != null
         }

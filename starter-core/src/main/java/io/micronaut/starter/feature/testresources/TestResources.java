@@ -23,7 +23,7 @@ import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.BuildProperties;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.feature.Category;
-import io.micronaut.starter.feature.Feature;
+import io.micronaut.starter.feature.RequiresMicronautPlugin;
 import io.micronaut.starter.feature.build.gradle.MicronautTestResourcesGradlePlugin;
 import io.micronaut.starter.feature.database.DatabaseDriverFeature;
 import io.micronaut.starter.feature.database.DatabaseDriverFeatureDependencies;
@@ -37,7 +37,7 @@ import java.util.Optional;
 
 @Requires(property = "micronaut.starter.feature.test.resources.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class TestResources implements Feature {
+public class TestResources implements RequiresMicronautPlugin {
 
     public static final String MICRONAUT_TEST_RESOURCES_ENABLED = "micronaut.test.resources.enabled";
     public static final String NAME = "test-resources";

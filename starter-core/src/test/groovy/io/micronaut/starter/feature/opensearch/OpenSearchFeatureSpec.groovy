@@ -31,7 +31,9 @@ class OpenSearchFeatureSpec extends ApplicationContextSpec implements CommandOut
         }
 
         and:
-        isConfiguredForTestResources(buildTool, verifier, template)
+        BuildToolUtils.hasMicronautPlugin(buildTool)
+                ? isConfiguredForTestResources(buildTool, verifier, template)
+                : verifier.hasDependency("org.testcontainers", "testcontainers", Scope.TEST)
 
         where:
         [opensearchFeature, buildTool] << [beanContext.getBeansOfType(OpenSearchFeature), BuildToolUtils.JVM_BUILD_TOOLS].combinations()

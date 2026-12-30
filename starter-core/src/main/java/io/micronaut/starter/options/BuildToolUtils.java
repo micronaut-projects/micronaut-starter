@@ -20,7 +20,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 public final class BuildToolUtils {
-    public static final List<BuildTool> JVM_BUILD_TOOLS = List.of(BuildTool.GRADLE_KOTLIN, BuildTool.GRADLE, BuildTool.MAVEN, BuildTool.SBT);
+    public static final List<BuildTool> JVM_BUILD_TOOLS = List.of(BuildTool.GRADLE_KOTLIN, BuildTool.GRADLE, BuildTool.MAVEN, BuildTool.SBT, BuildTool.MILL);
 
     private BuildToolUtils() {
     }
@@ -31,14 +31,27 @@ public final class BuildToolUtils {
 
     /**
      * Some features need a plugin that only exists for Gradle, Maven and Pyronaut, for example to use CRaC, to publish
-     * a Docker image or to generate the classes of a gRPC service. The Micronaut plugin for sbt has nothing for them.
+     * a Docker image or to generate the classes of a gRPC service. The Micronaut plugin for sbt has nothing for them, and
+     * there is no Micronaut plugin for Mill.
      *
      * @param buildTool The build tool, or {@code null} if it is not known yet
      * @return Whether the build tool has a plugin for each feature that needs one
      * @since 5.3.0
      */
     public static boolean hasBuildPlugins(@Nullable BuildTool buildTool) {
-        return buildTool != BuildTool.SBT;
+        return buildTool != BuildTool.SBT && hasMicronautPlugin(buildTool);
+    }
+
+    /**
+     * Micronaut has a plugin for each build tool except Mill. Among other things it builds native executables, starts
+     * test resources and optimizes the application ahead of time.
+     *
+     * @param buildTool The build tool, or {@code null} if it is not known yet
+     * @return Whether there is a Micronaut plugin for the build tool
+     * @since 5.3.0
+     */
+    public static boolean hasMicronautPlugin(@Nullable BuildTool buildTool) {
+        return buildTool != BuildTool.MILL;
     }
 
     /**
@@ -50,6 +63,6 @@ public final class BuildToolUtils {
      * @since 5.3.0
      */
     public static boolean listsRuntimeDependencies(BuildTool buildTool) {
-        return buildTool == BuildTool.MAVEN || buildTool == BuildTool.SBT;
+        return buildTool == BuildTool.MAVEN || buildTool == BuildTool.SBT || buildTool == BuildTool.MILL;
     }
 }

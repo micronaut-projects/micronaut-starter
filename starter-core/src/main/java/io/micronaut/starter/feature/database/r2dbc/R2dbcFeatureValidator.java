@@ -20,6 +20,7 @@ import io.micronaut.starter.feature.Feature;
 import io.micronaut.starter.feature.database.TestContainers;
 import io.micronaut.starter.feature.migration.MigrationFeature;
 import io.micronaut.starter.feature.validation.FeatureValidator;
+import io.micronaut.starter.options.BuildToolUtils;
 import io.micronaut.starter.options.Options;
 import jakarta.inject.Singleton;
 
@@ -34,7 +35,9 @@ public class R2dbcFeatureValidator implements FeatureValidator {
 
     @Override
     public void validatePostProcessing(Options options, ApplicationType applicationType, Set<Feature> features) {
-        if (hasSubclassOf(features, R2dbcFeature.class) &&
+        // Without a Micronaut plugin, there is no Test Resources to use instead
+        if (BuildToolUtils.hasMicronautPlugin(options.getBuildTool()) &&
+                hasSubclassOf(features, R2dbcFeature.class) &&
                 hasSubclassOf(features, MigrationFeature.class) &&
                 hasInstance(features, TestContainers.class)) {
             throw new IllegalArgumentException("Testcontainers is not supported with R2DBC and Migration. Please remove the TestContainers feature to use Test Resources instead.");

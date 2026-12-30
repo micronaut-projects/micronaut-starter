@@ -4,19 +4,19 @@ The `--lang` and `--build` options of the commands, and the API, choose the lang
 |Language |Build tools |Test frameworks
 
 |Java
-|Gradle, Maven
-|JUnit, Spock
+|Gradle, Maven, Mill
+|JUnit. Also Spock with Gradle or Maven.
 
 |Groovy
-|Gradle, Maven
+|Gradle, Maven, Mill
 |Spock, JUnit
 
 |Kotlin
-|Gradle
+|Gradle, Mill
 |JUnit, Kotest
 
 |Scala
-|Gradle, sbt
+|Gradle, sbt, Mill
 |JUnit
 
 |Python
@@ -25,6 +25,8 @@ The `--lang` and `--build` options of the commands, and the API, choose the lang
 |===
 
 A combination or a feature that the generator does not support is rejected with an error message.
+
+NOTE: A Kotlin command line application needs Gradle and the `kapt` feature: `mn create-cli-app example.tool --lang kotlin --build gradle_kotlin --features kapt`. Picocli's annotation processor needs kapt, which the generator does not support with Mill.
 
 === Scala
 
@@ -75,3 +77,21 @@ Some features turn on a part of the plugin:
 |===
 
 Features that need another build plugin are not available with sbt, such as CRaC, Jib, gRPC, the workflows that publish a Docker image, and the functions for Google Cloud, Azure and Oracle Cloud. A function for AWS Lambda runs on the JVM, not as a native executable.
+
+=== Mill
+
+[source,bash]
+----
+$ ./mill run       # <1>
+$ ./mill test      # <2>
+$ ./mill assembly  # <3>
+----
+<1> Runs the application
+<2> Runs the tests
+<3> Builds the executable JAR with the dependencies `out/assembly.dest/out.jar`
+
+The `mill` and `mill.bat` scripts download Mill the first time.
+
+There is no Micronaut plugin for Mill. The features that need one are therefore not available: GraalVM native executables, Micronaut AOT, Micronaut Test Resources, the Micronaut Control Panel and those that sbt lacks. The build also doesn't validate the configuration, and doesn't restart the application when its sources change.
+
+Applications for Mill use https://testcontainers.com[Testcontainers] instead of Micronaut Test Resources. If the application uses a database with JDBC or R2DBC, the tests start it. For Oracle Database with R2DBC, R2DBC together with Flyway or Liquibase, Hibernate Reactive, and other services such as MongoDB or Kafka, the build only has the dependency for the container, and you start the container in your tests.

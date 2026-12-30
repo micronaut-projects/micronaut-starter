@@ -1,2 +1,3 @@
-# Generated projects get this as it is here, and a shell can't run it with Windows line endings
+# Generated projects get these as they are here, and a shell can't run them with Windows line endings
+starter-core/src/main/resources/mill/mill text eol=lf
 starter-core/src/main/resources/sbt/sbt text eol=lf
