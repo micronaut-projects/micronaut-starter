@@ -81,7 +81,7 @@ public class KotlinSymbolProcessing implements KotlinSupportFeature, DefaultFeat
 
     @Override
     public boolean shouldApply(ApplicationType applicationType, Options options, Set<Feature> selectedFeatures) {
-        return supports(options.getBuildTool())
+        return options.getBuildTool().isGradle()
                 && KotlinSupportFeature.shouldApply(options.getLanguage(), options.getTestFramework())
                 && selectedFeatures.stream().noneMatch(KotlinSupportFeature.class::isInstance);
     }
@@ -93,6 +93,6 @@ public class KotlinSymbolProcessing implements KotlinSupportFeature, DefaultFeat
 
     @Override
     public boolean supports(BuildTool buildTool) {
-        return KotlinSupportFeature.super.supports(buildTool);
+        return GradleSpecificFeature.super.supports(buildTool);
     }
 }

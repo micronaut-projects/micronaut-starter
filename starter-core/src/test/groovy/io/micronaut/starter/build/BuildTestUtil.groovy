@@ -3,7 +3,6 @@ package io.micronaut.starter.build
 import groovy.transform.CompileStatic
 import io.micronaut.starter.build.gradle.GradleBuildTestVerifier
 import io.micronaut.starter.build.maven.MavenBuildTestVerifier
-import io.micronaut.starter.build.mill.MillBuildTestVerifier
 import io.micronaut.starter.build.pyronaut.PyronautBuildTestVerifier
 import io.micronaut.starter.build.sbt.SbtBuildTestVerifier
 import io.micronaut.starter.options.BuildTool
@@ -25,9 +24,6 @@ class BuildTestUtil {
         }
         if (buildTool == BuildTool.SBT) {
             return new SbtBuildTestVerifier(template)
-        }
-        if (buildTool == BuildTool.MILL) {
-            return new MillBuildTestVerifier(template, language)
         }
         new MavenBuildTestVerifier(template, language)
     }

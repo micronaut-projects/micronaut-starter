@@ -25,7 +25,6 @@ import io.micronaut.starter.build.maven.GroovyMavenPlusPlugin;
 import io.micronaut.starter.feature.FeatureContext;
 import io.micronaut.starter.feature.lang.groovy.Groovy;
 import io.micronaut.starter.options.BuildTool;
-import io.micronaut.starter.options.BuildToolUtils;
 import io.micronaut.starter.options.Language;
 import io.micronaut.starter.options.TestFramework;
 
@@ -80,8 +79,8 @@ public class Spock implements JvmTestFeature {
 
     @Override
     public void doApply(GeneratorContext generatorContext) {
-        // The Micronaut Gradle Plugin applies these dependencies
-        if (BuildToolUtils.listsRuntimeDependencies(generatorContext.getBuildTool())) {
+        // Only for Maven, these dependencies are applied by the Micronaut Gradle Plugin
+        if (generatorContext.getBuildTool() == BuildTool.MAVEN) {
             if (generatorContext.getLanguage() != Language.GROOVY) {
                 generatorContext.addDependency(DEPENDENCY_MICRONAUT_INJECT_GROOVY);
             }

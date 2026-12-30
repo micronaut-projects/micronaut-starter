@@ -17,7 +17,6 @@ package io.micronaut.starter.feature;
 
 import io.micronaut.starter.application.ApplicationType;
 import io.micronaut.starter.feature.validation.FeatureValidator;
-import io.micronaut.starter.options.BuildTool;
 import io.micronaut.starter.options.Language;
 import io.micronaut.starter.options.Options;
 import jakarta.inject.Singleton;
@@ -36,10 +35,6 @@ public class RequireKaptFeatureValidator implements FeatureValidator {
         if (options.getLanguage() == Language.KOTLIN) {
             for (Feature feature : features) {
                 if (feature instanceof RequireKaptFeature) {
-                    if (options.getBuildTool() == BuildTool.MILL) {
-                        throw new IllegalArgumentException(
-                                String.format("Feature %s requires Kapt, which the %s build tool does not support.", feature.getName(), options.getBuildTool()));
-                    }
                     if (features.stream().anyMatch(KotlinSymbolProcessing.class::isInstance)) {
                         throw new IllegalArgumentException(
                                 String.format("Feature %s is incompatible with Kotlin KSP and requires Kapt instead.", feature.getName()));

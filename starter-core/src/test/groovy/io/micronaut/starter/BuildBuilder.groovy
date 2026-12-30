@@ -104,7 +104,7 @@ class BuildBuilder implements ProjectFixture, ContextFixture {
                 return pom.template(type, project, features, build, JvmArgumentsFeature.getJvmArguments(features.getFeatures())).render().toString()
             }
             return build
-        } else if (buildTool in [BuildTool.PYRONAUT, BuildTool.SBT, BuildTool.MILL]) {
+        } else if (buildTool in [BuildTool.PYRONAUT, BuildTool.SBT]) {
             GeneratorContext ctx = createGeneratorContextAndApplyFeatures(options, features, project, type)
             if (render) {
                 ByteArrayOutputStream output = new ByteArrayOutputStream()

@@ -17,7 +17,6 @@ package io.micronaut.starter.feature;
 
 import io.micronaut.starter.options.BuildTool;
 import io.micronaut.starter.options.Language;
-import io.micronaut.starter.util.LanguageUtils;
 
 /**
  * A feature that only works with Kotlin specific language.
@@ -37,7 +36,7 @@ public interface KotlinSpecificFeature extends LanguageSpecificFeature, JvmFeatu
         if (buildTool == null) {
             return true;
         }
-        return LanguageUtils.supportedLanguages(buildTool).contains(Language.KOTLIN);
+        return buildTool.isGradle();
     }
 
     @Override

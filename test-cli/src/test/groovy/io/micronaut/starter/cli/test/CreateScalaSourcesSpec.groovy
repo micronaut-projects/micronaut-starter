@@ -72,7 +72,7 @@ class CreateScalaSourcesSpec extends CommandSpec {
         buildSucceeded(buildTool, result)
 
         where:
-        buildTool << [BuildTool.GRADLE_KOTLIN, BuildTool.SBT, BuildTool.MILL]
+        buildTool << [BuildTool.GRADLE_KOTLIN, BuildTool.SBT]
     }
 
     @Override

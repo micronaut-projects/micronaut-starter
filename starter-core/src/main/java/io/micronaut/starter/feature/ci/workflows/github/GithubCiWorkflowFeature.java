@@ -91,8 +91,6 @@ public class GithubCiWorkflowFeature extends CIWorkflowFeature {
                 return "maven.yml";
             case SBT:
                 return "sbt.yml";
-            case MILL:
-                return "mill.yml";
             default:
                 throw new IllegalArgumentException("Unexpected constant for BuildTool enum");
         }

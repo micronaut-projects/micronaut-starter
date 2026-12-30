@@ -111,7 +111,7 @@ public class Scala implements LanguageFeature, LanguageSpecificFeature {
 
     protected void addDependencies(GeneratorContext generatorContext) {
         if (generatorContext.getBuildTool().isGradle()) {
-            // sbt and Mill add the Scala library on their own
+            // sbt adds the Scala library on its own
             generatorContext.addDependency(Dependency.builder()
                     .lookupArtifactId(ARTIFACT_ID_SCALA_LIBRARY)
                     .compile());

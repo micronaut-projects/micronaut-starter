@@ -66,7 +66,7 @@ class MicronautTestNettyLeakSpec extends ApplicationContextSpec implements Comma
                 LanguageUtils.JVM_LANGUAGES - Language.SCALA,
                 BuildTool.values().toList(),
                 [TestFramework.JUNIT, TestFramework.SPOCK]
-        ].combinations().findAll { it -> supportedLanguages(it[2]).contains(it[1]) && (it[2] != BuildTool.MILL || it[3] == it[1].defaults.test) }
+        ].combinations().findAll { it -> supportedLanguages(it[2]).contains(it[1]) }
     }
 
     @Unroll

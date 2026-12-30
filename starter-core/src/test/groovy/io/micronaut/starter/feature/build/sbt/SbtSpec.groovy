@@ -59,7 +59,7 @@ class SbtSpec extends ApplicationContextSpec implements CommandOutputFixture {
         project[".gitignore"].contains(".bsp/")
 
         and: 'no file of another build tool'
-        project.keySet().every { !it.contains("gradle") && !it.contains("mvn") && !it.contains("mill") }
+        project.keySet().every { !it.contains("gradle") && !it.contains("mvn") }
     }
 
     void 'the script runs the sbt version of the build'() {

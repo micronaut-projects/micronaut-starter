@@ -89,8 +89,6 @@ abstract class CommandSpec extends Specification {
         } else if (buildTool == BuildTool.SBT) {
             // The generated launcher is a shell script, so Windows needs an installed sbt
             output = executeScript("${OperatingSystem.current.isWindows() ? 'cmd.exe /c sbt' : './sbt'} --batch --server ${command}")
-        } else if (buildTool == BuildTool.MILL) {
-            output = executeScript("${OperatingSystem.current.isWindows() ? 'cmd.exe /c mill.bat' : './mill'} --no-server ${command}")
         }
         return output
     }
@@ -98,9 +96,6 @@ abstract class CommandSpec extends Specification {
     boolean buildSucceeded(BuildTool buildTool, String output) {
         if (buildTool == BuildTool.SBT) {
             return output.contains("[success]") && !output.contains("[error]")
-        }
-        if (buildTool == BuildTool.MILL) {
-            return output.contains(", SUCCESS]")
         }
         buildTool == BuildTool.PYRONAUT
                 ? output.contains("Processing completed") || output.toLowerCase(Locale.ROOT).contains("passed")

@@ -40,7 +40,7 @@ class ScalaSpec extends ApplicationContextSpec implements CommandOutputFixture {
         project["README.md"].contains("https://micronaut-projects.github.io/micronaut-scala/latest/guide/")
 
         where:
-        buildTool << [BuildTool.GRADLE_KOTLIN, BuildTool.GRADLE, BuildTool.SBT, BuildTool.MILL]
+        buildTool << [BuildTool.GRADLE_KOTLIN, BuildTool.GRADLE, BuildTool.SBT]
     }
 
     void 'the #buildTool build runs the Micronaut compiler plugin for its Scala version'(BuildTool buildTool, String classpath) {
@@ -90,13 +90,13 @@ class ScalaSpec extends ApplicationContextSpec implements CommandOutputFixture {
         language << [Language.JAVA, Language.KOTLIN, Language.GROOVY]
     }
 
-    void 'Gradle, sbt and Mill are the build tools for Scala'() {
+    void 'Gradle and sbt are the build tools for Scala'() {
         when:
         generate(ApplicationType.DEFAULT, new Options(Language.SCALA, TestFramework.JUNIT, BuildTool.MAVEN))
 
         then:
         IllegalArgumentException e = thrown()
-        e.message.contains("scala applications must use the gradle, gradle_kotlin, sbt or mill build tool.")
+        e.message.contains("scala applications must use the gradle, gradle_kotlin or sbt build tool.")
     }
 
     void 'JUnit is the test framework for Scala, not #testFramework'(TestFramework testFramework) {

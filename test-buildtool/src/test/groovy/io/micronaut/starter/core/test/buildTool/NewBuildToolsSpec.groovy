@@ -25,12 +25,12 @@ import io.micronaut.starter.test.CommandSpec
 import spock.lang.Retry
 
 /**
- * Generates applications for Scala, sbt and Mill, then builds them and runs their tests.
+ * Generates applications for Scala and sbt, then builds them and runs their tests.
  */
 @Retry // sometimes CI gets connection failure/reset resolving dependencies from Maven central
 class NewBuildToolsSpec extends CommandSpec {
 
-    private static final List<BuildTool> SCALA_BUILD_TOOLS = [BuildTool.GRADLE_KOTLIN, BuildTool.GRADLE, BuildTool.SBT, BuildTool.MILL]
+    private static final List<BuildTool> SCALA_BUILD_TOOLS = [BuildTool.GRADLE_KOTLIN, BuildTool.GRADLE, BuildTool.SBT]
 
     private static final Map<Language, String> GREETER_TESTS = [
             (Language.SCALA) : '''\
@@ -57,61 +57,6 @@ class GreeterTest:
   @Test
   def testGreeter(): Unit =
     assertEquals("Hello", greeter.greet)
-''',
-            (Language.JAVA)  : '''\
-package example.micronaut;
-
-import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
-import jakarta.inject.Inject;
-import org.junit.jupiter.api.Test;
-import org.springframework.stereotype.Component;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
-@MicronautTest
-class GreeterTest {
-
-    @Inject
-    Greeter greeter;
-
-    @Test
-    void testGreeter() {
-        assertEquals("Hello", greeter.greet());
-    }
-
-    @Component
-    static class Greeter {
-        String greet() {
-            return "Hello";
-        }
-    }
-}
-''',
-            (Language.KOTLIN): '''\
-package example.micronaut
-
-import io.micronaut.test.extensions.junit5.annotation.MicronautTest
-import jakarta.inject.Inject
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Test
-import org.springframework.stereotype.Component
-
-@Component
-class Greeter {
-    fun greet() = "Hello"
-}
-
-@MicronautTest
-class GreeterTest {
-
-    @Inject
-    lateinit var greeter: Greeter
-
-    @Test
-    fun testGreeter() {
-        assertEquals("Hello", greeter.greet())
-    }
-}
 ''']
 
     void setupSpec() {
@@ -135,8 +80,7 @@ class GreeterTest {
         packaged(buildTool)
 
         where:
-        [lang, buildTool] << SCALA_BUILD_TOOLS.collect { [Language.SCALA, it] } +
-                [Language.JAVA, Language.KOTLIN, Language.GROOVY].collect { [it, BuildTool.MILL] }
+        [lang, buildTool] << SCALA_BUILD_TOOLS.collect { [Language.SCALA, it] }
     }
 
     void 'a Scala #applicationType application with #buildTool builds and its tests pass'(ApplicationType applicationType, BuildTool buildTool) {
@@ -166,8 +110,7 @@ class GreeterTest {
         packaged(buildTool)
 
         where:
-        [lang, buildTool] << SCALA_BUILD_TOOLS.collect { [Language.SCALA, it] } +
-                [Language.JAVA, Language.KOTLIN, Language.GROOVY].collect { [it, BuildTool.MILL] }
+        [lang, buildTool] << SCALA_BUILD_TOOLS.collect { [Language.SCALA, it] }
     }
 
     void 'an annotation processor that only the tests have runs for #lang with #buildTool'(Language lang, BuildTool buildTool) {
@@ -182,16 +125,13 @@ class GreeterTest {
         buildSucceeded(buildTool, output)
 
         where:
-        [lang, buildTool] << SCALA_BUILD_TOOLS.collect { [Language.SCALA, it] } +
-                [Language.JAVA, Language.KOTLIN].collect { [it, BuildTool.MILL] }
+        [lang, buildTool] << SCALA_BUILD_TOOLS.collect { [Language.SCALA, it] }
     }
 
     private static String testAndPackage(BuildTool buildTool) {
         switch (buildTool) {
             case BuildTool.SBT:
                 return "test assembly"
-            case BuildTool.MILL:
-                return "test + assembly"
             default:
                 return "build"
         }
@@ -201,8 +141,6 @@ class GreeterTest {
         switch (buildTool) {
             case BuildTool.SBT:
                 return new File(dir, "target/out/jvm/scala-3.9.0/foo/foo-0.1-all.jar").exists()
-            case BuildTool.MILL:
-                return new File(dir, "out/assembly.dest/out.jar").exists()
             default:
                 return new File(dir, "build/libs/foo-0.1-all.jar").exists()
         }
