@@ -158,9 +158,6 @@ if [ ! -s "${MILL}" ] || [ "$MILL_TEST_DRY_RUN_LAUNCHER_SCRIPT" = "1" ] ; then
       ;;
   esac
 
-  MILL_TEMP_DOWNLOAD_FILE="${MILL_OUTPUT_DIR:-out}/mill-temp-download"
-  mkdir -p "$(dirname "${MILL_TEMP_DOWNLOAD_FILE}")"
-
   if [ "$MILL_DOWNLOAD_FROM_MAVEN" = "1" ] ; then
     MILL_DOWNLOAD_URL="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist${ARTIFACT_SUFFIX}/${MILL_VERSION}/mill-dist${ARTIFACT_SUFFIX}-${MILL_VERSION}.${MILL_DOWNLOAD_EXT}"
   else
@@ -176,14 +173,21 @@ if [ ! -s "${MILL}" ] || [ "$MILL_TEST_DRY_RUN_LAUNCHER_SCRIPT" = "1" ] ; then
     exit 0
   fi
 
+  # Changed for Micronaut: every run has a file of its own, because two of them can download at the same time
+  mkdir -p "${MILL_FINAL_DOWNLOAD_FOLDER}"
+  MILL_TEMP_DOWNLOAD_FILE="$(mktemp "${MILL_FINAL_DOWNLOAD_FOLDER}/mill-temp-download.XXXXXX")"
+  trap 'rm -f "${MILL_TEMP_DOWNLOAD_FILE}"' EXIT
+  trap 'exit 1' HUP INT TERM
+
   # https://central.sonatype.org/faq/429-tooling-provider/#identify-your-tool-in-the-user-agent
   echo "Downloading mill ${MILL_VERSION} from ${MILL_DOWNLOAD_URL} ..." 1>&2
   curl -f -L -A "mill.sh/1.4 curl" -o "${MILL_TEMP_DOWNLOAD_FILE}" "${MILL_DOWNLOAD_URL}"
 
-  chmod +x "${MILL_TEMP_DOWNLOAD_FILE}"
+  # mktemp lets only the owner read it
+  chmod +rx "${MILL_TEMP_DOWNLOAD_FILE}"
 
-  mkdir -p "${MILL_FINAL_DOWNLOAD_FOLDER}"
-  mv "${MILL_TEMP_DOWNLOAD_FILE}" "${MILL}"
+  mv -f "${MILL_TEMP_DOWNLOAD_FILE}" "${MILL}"
+  trap - EXIT HUP INT TERM
 
   unset MILL_TEMP_DOWNLOAD_FILE
   unset MILL_DOWNLOAD_SUFFIX

@@ -21,11 +21,15 @@ import spock.lang.TempDir
 
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermission
+import java.util.stream.Stream
 
 /**
  * The scripts are the ones of Mill, with a few changes that have to be made again when they are updated.
  */
 class MillScriptSpec extends Specification {
+
+    private static final String OUTPUT_ARGUMENT = 'while [ "$1" != "-o" ]; do shift; done; file="$2"'
 
     @TempDir
     Path dir
@@ -46,13 +50,9 @@ class MillScriptSpec extends Specification {
         Path commands = Files.createDirectory(dir.resolve("commands"))
         command(commands, "uname", "case \"\$1\" in -m) echo $architecture ;; *) echo Linux ;; esac")
         command(commands, "ldd", "echo 'ldd (GNU libc) 2.43'")
-        Path script = Files.writeString(dir.resolve("mill"), getClass().getResource("/mill/mill").text)
 
         when:
-        ProcessBuilder builder = new ProcessBuilder("sh", script.toString()).directory(dir.toFile()).redirectErrorStream(true)
-        builder.environment().keySet().removeIf { it.startsWith("MILL_") || it == "DEFAULT_MILL_VERSION" }
-        builder.environment() << [PATH: "$commands:${System.getenv("PATH")}".toString(), MILL_TEST_DRY_RUN_LAUNCHER_SCRIPT: "1"]
-        Process process = builder.start()
+        Process process = run(millScript(), commands, [MILL_TEST_DRY_RUN_LAUNCHER_SCRIPT: "1"])
         List<String> output = process.inputStream.readLines()
 
         then:
@@ -65,6 +65,53 @@ class MillScriptSpec extends Specification {
         "aarch64"    || "mill-dist-native-linux-aarch64"
         "s390x"      || "mill-dist"
         "riscv64"    || "mill-dist"
+    }
+
+    @Requires({ os.linux || os.macOs })
+    void 'two runs of the mill script can download at the same time'() {
+        given: 'a download that takes a moment, in two parts'
+        Path commands = Files.createDirectory(dir.resolve("commands"))
+        command(commands, "curl", """\
+$OUTPUT_ARGUMENT
+echo '#!/bin/sh' > "\$file"
+touch "$dir/started.\$\$"
+while [ "\$(ls "$dir" | grep -c started)" -lt 2 ]; do sleep 0.1; done
+[ -f "$dir/first" ] && sleep 1 || touch "$dir/first"
+echo 'echo complete' >> "\$file\"""")
+
+        when:
+        Path script = millScript()
+        List<Process> processes = (1..2).collect { run(script, commands) }
+        List<String> outputs = processes.collect { it.inputStream.text }
+
+        then:
+        processes*.waitFor() == [0, 0]
+        outputs.every { it.endsWith("complete\n") }
+
+        and: 'only the launcher is left, and others can run it'
+        List<Path> files = downloads()
+        files.size() == 1
+        Files.readString(files[0]) == "#!/bin/sh\necho complete\n"
+        Files.getPosixFilePermissions(files[0]).containsAll([PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_EXECUTE])
+        !Files.exists(dir.resolve("out"))
+    }
+
+    @Requires({ os.linux || os.macOs })
+    void 'the mill script keeps nothing of a download that fails'() {
+        given:
+        Path commands = Files.createDirectory(dir.resolve("commands"))
+        command(commands, "curl", """\
+$OUTPUT_ARGUMENT
+echo '#!/bin/sh' > "\$file"
+exit 22""")
+
+        when:
+        Process process = run(millScript(), commands)
+        process.inputStream.text
+
+        then:
+        process.waitFor() == 22
+        downloads().empty
     }
 
     void 'the mill.bat script stops if the download fails'() {
@@ -81,6 +128,23 @@ if exist "!MILL_TEMP_DOWNLOAD_FILE!" del "!MILL_TEMP_DOWNLOAD_FILE!"
 exit /b 1
 )
 ''')
+    }
+
+    private Path millScript() {
+        Files.writeString(dir.resolve("mill"), getClass().getResource("/mill/mill").text)
+    }
+
+    private Process run(Path script, Path commands, Map<String, String> environment = [:]) {
+        ProcessBuilder builder = new ProcessBuilder("sh", script.toString()).directory(dir.toFile()).redirectErrorStream(true)
+        builder.environment().keySet().removeIf { it.startsWith("MILL_") || it == "DEFAULT_MILL_VERSION" }
+        builder.environment() << [PATH: "$commands:${System.getenv("PATH")}".toString(), XDG_CACHE_HOME: dir.resolve("cache").toString()] + environment
+        builder.start()
+    }
+
+    private List<Path> downloads() {
+        try (Stream<Path> files = Files.list(dir.resolve("cache/mill/download"))) {
+            return files.toList()
+        }
     }
 
     private static void command(Path commands, String name, String content) {
