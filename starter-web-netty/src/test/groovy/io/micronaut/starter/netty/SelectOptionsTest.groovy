@@ -77,7 +77,7 @@ class SelectOptionsTest extends Specification {
 
         then: "We have all the build tools options"
         def buildOpts = selectOptions.build.options
-        buildOpts.size() == 5
+        buildOpts.size() == 4
 
         then: "We get the correct build tool default"
         selectOptions.build.defaultOption.value == BuildTool.DEFAULT_OPTION
