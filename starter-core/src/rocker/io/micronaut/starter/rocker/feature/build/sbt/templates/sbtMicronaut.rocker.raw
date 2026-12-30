@@ -10,7 +10,7 @@ micronautValidationEnabled := false,
 micronautValidationOptions := @SbtBuild.seq(validation.options()),
 }
 @for ((String configuration, List<String> environments) : validation.environments()) {
-@configuration / micronautValidationEnvironments := @SbtBuild.seq(environments),
+@configuration / micronautValidationEnvironments ++= @SbtBuild.seq(environments),
 }
 @if (aot) {
 micronautAotEnabled := true,

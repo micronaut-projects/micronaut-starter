@@ -15,6 +15,7 @@
  */
 package io.micronaut.starter.build.sbt;
 
+import io.micronaut.core.util.CollectionUtils;
 import io.micronaut.starter.feature.validation.ConfigurationValidationBlock;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -30,7 +31,8 @@ import java.util.Map;
  *
  * @param enabled Whether sbt validates the configuration before it runs the application or the tests
  * @param options The options of the validator
- * @param environments The environments to validate the configuration for, by the sbt configuration
+ * @param environments The environments to validate the configuration for besides the ones of the plugin, by the sbt
+ *                     configuration
  * @since 5.3.0
  */
 public record SbtValidation(boolean enabled,
@@ -76,15 +78,10 @@ public record SbtValidation(boolean enabled,
     @NonNull
     private static Map<String, List<String>> environments(ConfigurationValidationBlock validation) {
         Map<String, List<String>> environments = new LinkedHashMap<>();
-        if (validation.packageValidationEnvironments() != null) {
-            environments.put("Compile", validation.packageValidationEnvironments());
-        }
-        if (validation.devEnvironments() != null) {
-            environments.put("MicronautDev", validation.devEnvironments());
-        }
-        if (validation.testEnvironments() != null) {
-            environments.put("Test", validation.testEnvironments());
-        }
+        environments.put("Compile", validation.packageValidationEnvironments());
+        environments.put("MicronautDev", validation.devEnvironments());
+        environments.put("Test", validation.testEnvironments());
+        environments.values().removeIf(CollectionUtils::isEmpty);
         return environments;
     }
 }
