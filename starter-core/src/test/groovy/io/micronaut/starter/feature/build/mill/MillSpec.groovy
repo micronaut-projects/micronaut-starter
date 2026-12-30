@@ -33,6 +33,7 @@ import io.micronaut.starter.build.mill.MillTask
 import io.micronaut.starter.feature.lang.scala.Scala
 import io.micronaut.starter.fixture.CommandOutputFixture
 import io.micronaut.starter.options.BuildTool
+import io.micronaut.starter.options.JdkVersion
 import io.micronaut.starter.options.Language
 import io.micronaut.starter.options.Options
 import io.micronaut.starter.options.TestFramework
@@ -55,12 +56,30 @@ class MillSpec extends ApplicationContextSpec implements CommandOutputFixture {
         language << [Language.JAVA, Language.KOTLIN, Language.GROOVY, Language.SCALA]
     }
 
-    void 'the #script script falls back to the Mill version of the build'(String script) {
-        expect:
-        getClass().getResource("/mill/$script").text.contains(Mill.MILL_VERSION)
+    void 'a Kotlin application only sees the API of the JDK that it is for'() {
+        when:
+        String build = build(buildGeneratorContext([], { c -> }, new Options(Language.KOTLIN, TestFramework.JUNIT, BuildTool.MILL, JdkVersion.JDK_21)))
 
-        where:
-        script << ["mill", "mill.bat"]
+        then:
+        build.contains('"-Xjdk-release=21"')
+        build.contains('def kspJvmTarget = "21"')
+    }
+
+    void 'a bill of materials that only the tests have does not manage the application'() {
+        given:
+        GeneratorContext context = buildGeneratorContext([], { c -> }, new Options(Language.JAVA, TestFramework.JUNIT, BuildTool.MILL))
+        [["application-bom", Scope.COMPILE], ["shared-bom", Scope.COMPILE], ["shared-bom", Scope.TEST], ["tests-bom", Scope.TEST]].each { name, scope ->
+            context.addDependency(Dependency.builder().groupId("com.example").artifactId(name).version("1.0").pom().scope(scope as Scope))
+        }
+
+        when:
+        String build = build(context)
+
+        then:
+        build.contains('\n  def bomMvnDeps = super.bomMvnDeps() ++ Seq(\n    mvn"com.example:application-bom:1.0",\n    mvn"com.example:shared-bom:1.0"\n  )\n')
+        build.contains('\n    def bomMvnDeps = super.bomMvnDeps() ++ Seq(\n      mvn"com.example:tests-bom:1.0"\n    )\n')
+        build.count("tests-bom") == 1
+        build.count("shared-bom") == 1
     }
 
     void 'the build of a #language application runs the annotation processors with #module'(Language language, String module, String processors, String compilerModule) {

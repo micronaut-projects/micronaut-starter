@@ -20,7 +20,7 @@ trait MicronautModule extends KotlinMavenModule, KspModule { outer =>
   )
 
   def kotlincOptions = Seq(
-    "-jvm-target", "@targetJdk",
+    "-Xjdk-release=@targetJdk",
     "-java-parameters",
 @if (jpa) {
     "-P", "plugin:org.jetbrains.kotlin.noarg:preset=jpa",

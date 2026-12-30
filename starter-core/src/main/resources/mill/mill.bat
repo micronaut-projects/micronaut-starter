@@ -253,6 +253,11 @@ if [!MILL_RESOLVE_DOWNLOAD!]==[true] (
 
     rem https://central.sonatype.org/faq/429-tooling-provider/#identify-your-tool-in-the-user-agent
     curl -f -L -A "mill.bat/1.4 curl" "!MILL_DOWNLOAD_URL!" -o "!MILL_TEMP_DOWNLOAD_FILE!"
+    rem Changed for Micronaut: an incomplete download must not get into the cache
+    if errorlevel 1 (
+        if exist "!MILL_TEMP_DOWNLOAD_FILE!" del "!MILL_TEMP_DOWNLOAD_FILE!"
+        exit /b 1
+    )
 
     if not exist "%MILL_FINAL_DOWNLOAD_FOLDER%" mkdir "%MILL_FINAL_DOWNLOAD_FOLDER%"
     move /y "!MILL_TEMP_DOWNLOAD_FILE!" "%MILL%"

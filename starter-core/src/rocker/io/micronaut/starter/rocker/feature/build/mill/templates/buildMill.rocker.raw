@@ -38,6 +38,14 @@ object `package` extends MicronautModule {
 
 }
   object test extends MicronautTests, @millBuild.testModule() {
+@if (!millBuild.testBoms().isEmpty()) {
+    def bomMvnDeps = super.bomMvnDeps() ++ Seq(
+@for ((ForIterator i, MillDependency bom) : millBuild.testBoms()) {
+      @bom.toSnippet()@(i.last() ? "" : ",")
+}
+    )
+
+}
 @for ((ForIterator j, MillDependencies dependencies) : millBuild.testDependencies()) {
     @dependencies.toDefinition()Seq(
 @for ((ForIterator i, MillDependency dependency) : dependencies.dependencies()) {

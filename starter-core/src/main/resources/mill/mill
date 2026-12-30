@@ -90,8 +90,11 @@ set_artifact_suffix() {
     if ! check_glibc_version; then
       return
     fi
-    if [ "$(uname -m)" = "aarch64" ]; then ARTIFACT_SUFFIX="-native-linux-aarch64"
-    else ARTIFACT_SUFFIX="-native-linux-amd64"; fi
+    # Changed for Micronaut: another architecture uses the JVM launcher
+    case "$(uname -m)" in
+      aarch64 | arm64) ARTIFACT_SUFFIX="-native-linux-aarch64" ;;
+      x86_64 | amd64) ARTIFACT_SUFFIX="-native-linux-amd64" ;;
+    esac
   elif [ "$(uname)" = "Darwin" ]; then
     if [ "$(uname -m)" = "arm64" ]; then ARTIFACT_SUFFIX="-native-mac-aarch64"
     else ARTIFACT_SUFFIX="-native-mac-amd64"; fi

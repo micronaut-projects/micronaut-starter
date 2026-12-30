@@ -74,12 +74,22 @@ public class MillBuildCreator {
                 imports(generatorContext.getLanguage()),
                 versions(generatorContext),
                 generatorContext.getFeatures().mainClass().orElse(null),
-                dependencies.stream().filter(Dependency::isPom).map(dependency -> new MillDependency(generatorContext, dependency)).sorted(Coordinate.COMPARATOR).toList(),
+                boms(generatorContext, dependencies, Source.MAIN),
+                boms(generatorContext, dependencies, Source.TEST),
                 dependencies(generatorContext, dependencies, Source.MAIN),
                 testDependencies,
                 testModule(generatorContext.getTestFramework()),
                 additionalRepositories,
                 micronautModule(generatorContext, additionalRepositories, hasAnnotationProcessors(testDependencies)).render());
+    }
+
+    @NonNull
+    private static List<MillDependency> boms(GeneratorContext generatorContext, List<Dependency> dependencies, Source source) {
+        return dependencies.stream()
+                .filter(dependency -> dependency.isPom() && dependency.getScope().getSource() == source)
+                .map(dependency -> new MillDependency(generatorContext, dependency))
+                .sorted(Coordinate.COMPARATOR)
+                .toList();
     }
 
     @NonNull
