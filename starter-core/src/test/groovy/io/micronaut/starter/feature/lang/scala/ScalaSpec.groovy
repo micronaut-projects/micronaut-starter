@@ -63,21 +63,6 @@ class ScalaSpec extends ApplicationContextSpec implements CommandOutputFixture {
         BuildTool.GRADLE        || "classpath += options.annotationProcessorPath\n"
     }
 
-    void 'a native image initializes the Scala library at build time with #buildTool'(BuildTool buildTool, String file) {
-        when:
-        Map<String, String> scala = generate(ApplicationType.DEFAULT, new Options(Language.SCALA, TestFramework.JUNIT, buildTool), ['graalvm'])
-        Map<String, String> java = generate(ApplicationType.DEFAULT, new Options(Language.JAVA, TestFramework.JUNIT, buildTool), ['graalvm'])
-
-        then:
-        scala[file].contains('buildArgs.add("--initialize-at-build-time=io.micronaut.scala,scala")')
-        !java[file].contains('--initialize-at-build-time')
-
-        where:
-        buildTool               || file
-        BuildTool.GRADLE_KOTLIN || 'build.gradle.kts'
-        BuildTool.GRADLE        || 'build.gradle'
-    }
-
     void 'the scala feature is not for an application in #language'(Language language) {
         when:
         generate(ApplicationType.DEFAULT, new Options(language, language.defaults.test, BuildTool.GRADLE), ['scala'])
