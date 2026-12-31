@@ -97,6 +97,13 @@ class PyronautSpec extends BeanContextSpec implements CommandOutputFixture {
         codingSkill.contains('@http.get("/hello/{name}", produces="application/json")')
         !codingSkill.contains("from jakarta.inject import Inject")
         codingSkill.contains("not `from io.micronaut.http.annotation import Get`")
+        // a snake_case name a facade member already has leaves the annotation its Java name only
+        codingSkill.contains("so the annotation is `@http.Status`")
+        // the starter declares pyronaut-requests for tests only
+        codingSkill.contains('add `"io.micronaut.pyronaut:micronaut-pyronaut-requests"` to `runtime` under `[tool.pyronaut.dependencies]`')
+        // pyronaut install already adds the Netty event loop, so the skill does not ask for a declaration
+        codingSkill.contains("`pyronaut install` adds it to the runtime dependencies, so do not declare it")
+        !codingSkill.contains("which needs `io.micronaut:micronaut-context-python-netty` in the runtime dependencies")
         codingSkill.contains("from micronaut.core.async_.annotation import SingleResult")
         codingSkill.contains("do not use `micronaut-jackson-databind`, `hibernate-jpa`, or `hibernate-validator`")
 

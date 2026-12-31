@@ -257,7 +257,7 @@ public class PyronautAgentSkills implements DefaultFeature, PythonSpecificFeatur
             - `from pyronaut import http` for routes (`@http.controller`, `@http.get`, `@http.post`, `http.Body`, `http.HttpResponse`).
             - `from pyronaut import context` for beans and injection (`@context.singleton`, `context.Inject()`, `@context.factory`).
             - `from pyronaut import serde, validation, data` for serialization, constraints such as `validation.NotBlank`, and Micronaut Data.
-            - Facades export each annotation under its snake_case name and its Java name: `@http.get` and `@http.Get` are the same.
+            - Facades export most annotations under both a snake_case name and their Java name: `@http.get` and `@http.Get` are the same. Where the snake_case name is already taken, only the Java name is exported: `http.status` is the module of status codes, so the annotation is `@http.Status`.
 
             A type that no facade covers is imported directly, through the generated Python package names:
 
@@ -271,10 +271,10 @@ public class PyronautAgentSkills implements DefaultFeature, PythonSpecificFeatur
             Python code runs on GraalPy inside the JVM, in contexts that Micronaut creates. These habits from CPython and FastAPI fail:
 
             - **Java `Optional` is not `None`.** Repository methods such as `findById` return a Java `Optional`, which is always truthy. Write `book = repository.findById(id).orElse(None)` and then test `if book is None:`, or use `.isPresent()`; never `if repository.findById(id):`.
-            - **No sockets.** Python's own networking does not work inside the application: `socket`, `ssl`, DNS, and the clients built on them, such as `requests`, `httpx`, `aiohttp` and `urllib.request`. Use `from pyronaut import requests`, a declarative client from `pyronaut.http.client`, or Micronaut Data for databases.
+            - **No sockets.** Python's own networking does not work inside the application: `socket`, `ssl`, DNS, and the clients built on them, such as `requests`, `httpx`, `aiohttp` and `urllib.request`. Use `from pyronaut import requests`, a declarative client from `pyronaut.http.client`, or Micronaut Data for databases. Generated projects declare `micronaut-pyronaut-requests` for tests only, so before using `pyronaut.requests` in application code, add `"io.micronaut.pyronaut:micronaut-pyronaut-requests"` to `runtime` under `[tool.pyronaut.dependencies]`; otherwise it works in tests and fails in the packaged application.
             - **No threads by default.** Starting a `threading.Thread` or a `ThreadPoolExecutor` fails unless `graalpy.context.allow-create-thread` is enabled. Run blocking work with `@scheduling.execute_on` and Micronaut executors.
             - **C extensions need native access.** Packages with native code, such as NumPy, need `allow-native-access = true` under `[graalpy.context]` in the application configuration, and load in only one pooled context unless native module isolation is enabled. Many CPython packages have no GraalPy wheel at all; SQLAlchemy fails at import, so use Micronaut Data.
-            - **Async features need the Netty integration.** `async def` routes, streaming responses and server-sent events run on the Netty event loop, which needs `io.micronaut:micronaut-context-python-netty` in the runtime dependencies.
+            - **Streaming needs the Netty event loop, which is already there.** Streaming from an `async def` generator, such as server-sent events, as well as asyncio subprocesses and TLS connections, run on the Netty-backed event loop of `io.micronaut:micronaut-context-python-netty`. `pyronaut install` adds it to the runtime dependencies, so do not declare it, and do not list it under `exclusions`. Ordinary `async def` routes and methods need nothing extra.
             - **Routes are found when the project is processed.** Decorate module-level functions and controller methods. A route added at runtime, by calling a decorator in a loop or a function, or through an API such as FastAPI's `add_api_route`, is never registered.
             - **No `asyncio.run()`.** The application already runs an event loop; write `async def` routes and methods and `await` inside them.
 
