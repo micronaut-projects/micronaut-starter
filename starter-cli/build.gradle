@@ -65,6 +65,9 @@ graalvmNative {
             if (project.hasProperty("musl")) {
                 logger.lifecycle("Using musl libc")
                 buildArgs("--libc=musl", "--static")
+            } else if (project.hasProperty("static-nolibc")) {
+                logger.lifecycle("Building a mostly-static executable")
+                buildArgs("--static-nolibc")
             }
             mainClass = "io.micronaut.starter.cli.MicronautStarter"
         }
