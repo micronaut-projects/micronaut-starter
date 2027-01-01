@@ -8,8 +8,6 @@ dependencies {
 
 tasks.withType(Test).configureEach {
     forkEvery = 10
-    // These tests mostly wait for the Gradle and Maven builds they start. Each fork starts its own, so stay at 2.
-    maxParallelForks = Runtime.runtime.availableProcessors() >= 4 ? 2 : 1
 }
 
 // https://github.com/gradle/gradle/issues/24018
