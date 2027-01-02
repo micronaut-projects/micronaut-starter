@@ -50,7 +50,8 @@ jobs:
           path: mn-darwin-amd64-snapshot.zip
   arm:
     name: Builds OS X Arm Native CLI
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    # Release branches only: GitHub often has no Arm macOS runner available, which cancels the job and blocks the PR.
+    if: github.event_name == 'push'
     runs-on: macos-latest
     steps:
       - name: "⬇ Checkout the repository"
