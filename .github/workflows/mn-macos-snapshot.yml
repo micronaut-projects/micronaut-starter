@@ -6,15 +6,20 @@ on:
   pull_request:
     branches:
       - '[1-9]+.[0-9]+.x'
+    types: [opened, synchronize, reopened, ready_for_review]
+# Pull requests: skip drafts (the run starts when the PR is marked ready for review) and let a new push cancel the
+# PR's older run. Pushes to a branch never cancel a run in progress; GitHub keeps only the newest pending one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   intel:
     name: Builds OS X Intel Native CLI
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: macos-15-intel
     steps:
       - name: "⬇ Checkout the repository"
         uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
       - name: "☕️ Setup GraalVM"
         uses: graalvm/setup-graalvm@v1.5.3
         with:
@@ -45,12 +50,11 @@ jobs:
           path: mn-darwin-amd64-snapshot.zip
   arm:
     name: Builds OS X Arm Native CLI
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: macos-latest
     steps:
       - name: "⬇ Checkout the repository"
         uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
       - name: "☕️ Setup GraalVM"
         uses: graalvm/setup-graalvm@v1.5.3
         with:

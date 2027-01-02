@@ -1,11 +1,12 @@
-name: Snapshot to AWS Lambda
+# Build only: the shared function micronaut-starter-snapshot is deployed from 5.3.x.
+name: AWS Lambda snapshot build
 on:
   push:
     branches:
       - 5.2.x
 jobs:
-  deploy:
-    name: Deploy Job
+  build:
+    name: Build Job
     runs-on: ubuntu-latest
     steps:
       - name: Checkout the repository
@@ -26,11 +27,3 @@ jobs:
           cp starter-aws-lambda/build/libs/*-lambda.zip starter-aws-lambda/build/function.zip
         env:
           DEVELOCITY_ACCESS_KEY: ${{ secrets.GRADLE_ENTERPRISE_ACCESS_KEY }}
-      - name: AWS Lambda Deploy
-        uses: appleboy/lambda-action@v0.2.0
-        with:
-          aws_access_key_id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws_secret_access_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws_region: ${{ secrets.AWS_REGION }}
-          function_name: micronaut-starter-snapshot
-          zip_file: starter-aws-lambda/build/function.zip
