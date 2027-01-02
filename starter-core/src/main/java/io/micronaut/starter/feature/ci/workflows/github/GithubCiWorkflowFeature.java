@@ -20,6 +20,8 @@ import org.jspecify.annotations.NonNull;
 import io.micronaut.core.util.StringUtils;
 import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.feature.ci.workflows.CIWorkflowFeature;
+import io.micronaut.starter.options.BuildTool;
+import io.micronaut.starter.options.BuildToolUtils;
 import io.micronaut.starter.rocker.feature.ci.workflows.github.templates.javaAction;
 import io.micronaut.starter.options.JdkDistribution;
 import io.micronaut.starter.template.RockerTemplate;
@@ -69,6 +71,11 @@ public class GithubCiWorkflowFeature extends CIWorkflowFeature {
     }
 
     @Override
+    public boolean supports(BuildTool buildTool) {
+        return buildTool == null || BuildToolUtils.JVM_BUILD_TOOLS.contains(buildTool);
+    }
+
+    @Override
     public String getThirdPartyDocumentation() {
         return "https://docs.github.com/en/actions";
     }
@@ -82,6 +89,8 @@ public class GithubCiWorkflowFeature extends CIWorkflowFeature {
                 return "gradle.yml";
             case MAVEN:
                 return "maven.yml";
+            case SBT:
+                return "sbt.yml";
             default:
                 throw new IllegalArgumentException("Unexpected constant for BuildTool enum");
         }

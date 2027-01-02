@@ -64,7 +64,7 @@ class SpringDataJpaSpec extends ApplicationContextSpec {
         BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, template)
 
         then:
-        verifier.hasDependency("io.micronaut.spring", "micronaut-spring-annotation", Scope.ANNOTATION_PROCESSOR, 'micronaut.spring.version', true)
+        verifier.hasManagedDependency("io.micronaut.spring", "micronaut-spring-annotation", Scope.ANNOTATION_PROCESSOR, 'micronaut.spring.version')
         verifier.hasDependency("io.micronaut.data", "micronaut-data-spring", Scope.COMPILE)
         verifier.hasDependency("io.micronaut.data", "micronaut-data-spring-jpa", Scope.COMPILE)
         verifier.hasDependency("org.springframework", "spring-orm", Scope.COMPILE)

@@ -3,6 +3,7 @@
     {"pattern":"gradle/.*$"},
     {"pattern":"functions/.*$"},
     {"pattern":"maven/.*$"},
+    {"pattern":"sbt/.*$"},
     {"pattern":"kotest/.*$"},
     {"pattern":".gitkeep"},
     {"pattern":"springloaded/.*$"},

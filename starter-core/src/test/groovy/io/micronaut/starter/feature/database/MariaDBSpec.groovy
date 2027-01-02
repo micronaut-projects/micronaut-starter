@@ -15,7 +15,7 @@ class MariaDBSpec extends ApplicationContextSpec {
     void 'test #buildTool mariadb feature for language=#language'(Language language, BuildTool buildTool) {
         when:
         String template = new BuildBuilder(beanContext, buildTool).features(['mariadb']).language(language).render()
-        BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, template)
+        BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, language, template)
 
         then:
         verifier.hasDependency("org.mariadb.jdbc", "mariadb-java-client", Scope.RUNTIME)
@@ -23,7 +23,7 @@ class MariaDBSpec extends ApplicationContextSpec {
 
         when:
         template = new BuildBuilder(beanContext, buildTool).features(['mariadb', 'testcontainers']).language(language).render()
-        verifier = BuildTestUtil.verifier(buildTool, template)
+        verifier = BuildTestUtil.verifier(buildTool, language, template)
 
         then:
         verifier.hasDependency("org.mariadb.jdbc", "mariadb-java-client", Scope.RUNTIME)

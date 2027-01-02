@@ -20,7 +20,6 @@ import groovy.transform.Memoized
 import io.micronaut.starter.options.BuildTool
 import io.micronaut.starter.options.Language
 import io.micronaut.starter.options.TestFramework
-import io.micronaut.starter.util.LanguageUtils
 
 @AutoFinal
 class LanguageBuildTestFrameworkCombinations {
@@ -32,8 +31,8 @@ class LanguageBuildTestFrameworkCombinations {
     @Memoized
     static List combinations(List<String> features = null) {
         (features
-                ? [LanguageUtils.JVM_LANGUAGES, BuildToolCombinations.buildTools, TestFrameworkCombinations.values(), features].combinations()
-                : [LanguageUtils.JVM_LANGUAGES, BuildToolCombinations.buildTools, TestFrameworkCombinations.values()].combinations()).findAll {
+                ? [LanguageBuildCombinations.LANGUAGES, BuildToolCombinations.buildTools, TestFrameworkCombinations.values(), features].combinations()
+                : [LanguageBuildCombinations.LANGUAGES, BuildToolCombinations.buildTools, TestFrameworkCombinations.values()].combinations()).findAll {
             !LanguageBuildCombinations.IS_KOTLIN_MAVEN.apply(it)
         }.findAll {
             return filterByTestFramework(it)
@@ -55,6 +54,9 @@ class LanguageBuildTestFrameworkCombinations {
         // Keep this matrix JVM-only; use pythonCombinations() for supported Python features.
         if (it[languageIndex] == Language.PYTHON ||
                 (it.size() >= 3 && it[it.size() >= 4 ? 2 : 1] == BuildTool.PYRONAUT)) {
+            return false
+        }
+        if (it[languageIndex] == Language.SCALA) {
             return false
         }
         return (it[languageIndex] != Language.KOTLIN && it[testFrameworkIndex] != TestFramework.KOTEST) ||

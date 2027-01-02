@@ -21,7 +21,7 @@ import io.micronaut.starter.feature.JvmFeature;
 import org.jspecify.annotations.NonNull;
 import io.micronaut.core.util.StringUtils;
 import io.micronaut.starter.application.generator.GeneratorContext;
-import io.micronaut.starter.options.BuildTool;
+import io.micronaut.starter.options.BuildToolUtils;
 import jakarta.inject.Singleton;
 
 @Requires(property = "micronaut.starter.feature.http.poja.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
@@ -53,7 +53,7 @@ public class HttpPoja extends AbstractMicronautServerFeature implements JvmFeatu
 
     @Override
     public void doApply(GeneratorContext generatorContext) {
-        if (generatorContext.getBuildTool() == BuildTool.MAVEN) {
+        if (BuildToolUtils.listsRuntimeDependencies(generatorContext.getBuildTool())) {
             generatorContext.addDependency(MicronautDependencyUtils.servletDependency()
                     .artifactId(ARTIFACT_ID_MICRONAUT_HTTP_POJA_APACHE)
                     .compile());

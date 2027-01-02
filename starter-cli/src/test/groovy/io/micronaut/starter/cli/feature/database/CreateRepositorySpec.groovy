@@ -95,6 +95,21 @@ class CreateRepositorySpec extends CommandSpec implements CommandFixture {
         [language, driverFeature] << [Language.values(), beanContext.getBeansOfType(DatabaseDriverFeature).toList()].combinations()
     }
 
+    void "the id type of a Scala repository can be in a package that is a Scala keyword"() {
+        generateProject(Language.SCALA, BuildTool.GRADLE, ['data-jdbc'])
+        CodeGenConfig codeGenConfig = CodeGenConfig.load(beanContext, dir, ConsoleOutput.NOOP)
+        ConsoleOutput consoleOutput = Mock(ConsoleOutput)
+        CreateRepositoryCommand command = new CreateRepositoryCommand(codeGenConfig, getOutputHandler(consoleOutput), consoleOutput, beanContext.getBeansOfType(DatabaseDriverFeature).toList())
+        command.repositoryName = "User"
+        command.idType = "com.example.type.UserId"
+
+        when:
+        command.call()
+
+        then:
+        new File(dir, "src/main/scala/example/micronaut/UserRepository.scala").text.contains("CrudRepository[User, com.example.`type`.UserId]")
+    }
+
     void "test creating a repository with an invalid id type"() {
         generateProject(Language.JAVA, BuildTool.GRADLE, ['data-jpa'])
         CodeGenConfig codeGenConfig = CodeGenConfig.load(beanContext, dir, ConsoleOutput.NOOP)

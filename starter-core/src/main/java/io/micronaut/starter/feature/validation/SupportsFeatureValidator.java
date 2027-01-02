@@ -21,6 +21,7 @@ import io.micronaut.core.util.StringUtils;
 import io.micronaut.starter.application.ApplicationType;
 import io.micronaut.starter.feature.Feature;
 import io.micronaut.starter.options.BuildTool;
+import io.micronaut.starter.options.BuildToolUtils;
 import io.micronaut.starter.options.Language;
 import io.micronaut.starter.options.Options;
 import io.micronaut.starter.options.TestFramework;
@@ -47,29 +48,55 @@ public class SupportsFeatureValidator implements FeatureValidator {
         if (LanguageUtils.JVM_LANGUAGES.contains(options.getLanguage())  && options.getBuildTool() == BuildTool.PYRONAUT) {
             sb.append("You can only use " + BuildTool.PYRONAUT + " build tool with " + Language.PYTHON + ". ");
         }
+        if (options.getLanguage() == Language.SCALA && options.getTestFramework() != TestFramework.JUNIT) {
+            sb.append(options.getLanguage() + " applications must use the " + TestFramework.JUNIT + " test framework. ");
+        }
+        if (options.getLanguage() == Language.SCALA && options.getBuildTool() == BuildTool.MAVEN) {
+            sb.append(options.getLanguage() + " applications must use the " + BuildTool.GRADLE + ", " + BuildTool.GRADLE_KOTLIN + " or " + BuildTool.SBT + " build tool. ");
+        }
+        if (options.getBuildTool() == BuildTool.SBT && options.getLanguage() != Language.SCALA) {
+            sb.append("You can only use " + BuildTool.SBT + " build tool with " + Language.SCALA + ". ");
+        }
         for (Feature feature : features) {
             if (!feature.supports(applicationType, options)) {
                 if (!feature.supports(applicationType)) {
                     sb.append("Feature " + feature.getName() + " does not support application type " +  applicationType.getName() + ". ");
                 }
-                if (!feature.supports(options.getLanguage())) {
-                    sb.append("Feature " + feature.getName() + " does not support language " +  options.getLanguage() + ". ");
-                }
-                if (!feature.supports(options.getBuildTool())) {
-                    sb.append("Feature " + feature.getName() + " does not support build tool " +  options.getBuildTool() + ". ");
-                }
+                appendUnsupportedLanguageAndBuildTool(sb, options, feature);
                 if (!feature.supports(options.getTestFramework())) {
                     sb.append("Feature " + feature.getName() + " does not support test framework " +  options.getTestFramework() + ". ");
                 }
             }
         }
-        String message = sb.toString();
-        if (StringUtils.isNotEmpty(message)) {
-            throw new IllegalArgumentException(message);
-        }
+        throwIfNotEmpty(sb);
     }
 
     @Override
     public void validatePostProcessing(Options options, ApplicationType applicationType, Set<Feature> features) {
+        if (options.getLanguage() != Language.SCALA && BuildToolUtils.hasBuildPlugins(options.getBuildTool())) {
+            return;
+        }
+        // The selected features can add features that need a build plugin or don't work with Scala
+        StringBuilder sb = new StringBuilder();
+        for (Feature feature : features) {
+            appendUnsupportedLanguageAndBuildTool(sb, options, feature);
+        }
+        throwIfNotEmpty(sb);
+    }
+
+    private static void appendUnsupportedLanguageAndBuildTool(StringBuilder sb, Options options, Feature feature) {
+        if (!feature.supports(options.getLanguage())) {
+            sb.append("Feature " + feature.getName() + " does not support language " +  options.getLanguage() + ". ");
+        }
+        if (!feature.supports(options.getBuildTool())) {
+            sb.append("Feature " + feature.getName() + " does not support build tool " +  options.getBuildTool() + ". ");
+        }
+    }
+
+    private static void throwIfNotEmpty(StringBuilder sb) {
+        String message = sb.toString();
+        if (StringUtils.isNotEmpty(message)) {
+            throw new IllegalArgumentException(message);
+        }
     }
 }

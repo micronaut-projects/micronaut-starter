@@ -20,7 +20,7 @@ import org.jspecify.annotations.NonNull;
 import io.micronaut.core.util.StringUtils;
 import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.dependencies.Dependency;
-import io.micronaut.starter.options.BuildTool;
+import io.micronaut.starter.options.BuildToolUtils;
 
 import jakarta.inject.Singleton;
 
@@ -50,7 +50,7 @@ public class Tomcat extends AbstractServletFeature {
 
     @Override
     public void doApply(GeneratorContext generatorContext) {
-        if (generatorContext.getBuildTool() == BuildTool.MAVEN) {
+        if (BuildToolUtils.listsRuntimeDependencies(generatorContext.getBuildTool())) {
             generatorContext.addDependency(Dependency.builder()
                     .groupId("io.micronaut.servlet")
                     .artifactId("micronaut-http-server-tomcat")

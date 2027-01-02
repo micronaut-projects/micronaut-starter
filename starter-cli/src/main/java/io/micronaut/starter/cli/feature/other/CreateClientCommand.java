@@ -36,9 +36,11 @@ import java.io.IOException;
 import io.micronaut.starter.cli.rocker.feature.other.groovyClient;
 import io.micronaut.starter.cli.rocker.feature.other.javaClient;
 import io.micronaut.starter.cli.rocker.feature.other.kotlinClient;
+import io.micronaut.starter.cli.rocker.feature.other.scalaClient;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 import static io.micronaut.starter.options.Language.PYTHON;
 
 @Command(name = "create-client", description = "Creates a client interface")
@@ -78,6 +80,8 @@ public class CreateClientCommand extends CodeGenCommand {
             renderResult = templateRenderer.render(new RockerTemplate("src/main/groovy/{packagePath}/{className}Client.groovy", groovyClient.template(project)), overwrite);
         } else if (config.getSourceLanguage() == KOTLIN) {
             renderResult = templateRenderer.render(new RockerTemplate("src/main/kotlin/{packagePath}/{className}Client.kt", kotlinClient.template(project)), overwrite);
+        } else if (config.getSourceLanguage() == SCALA) {
+            renderResult = templateRenderer.render(new RockerTemplate("src/main/scala/{packagePath}/{className}Client.scala", scalaClient.template(project)), overwrite);
         } else if (config.getSourceLanguage() == PYTHON) {
             renderResult = templateRenderer.render(PythonTemplates.client(project), overwrite);
         }

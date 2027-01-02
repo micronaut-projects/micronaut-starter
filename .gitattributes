@@ -1,0 +1,2 @@
+# Generated projects get this as it is here, and a shell can't run it with Windows line endings
+starter-core/src/main/resources/sbt/sbt text eol=lf

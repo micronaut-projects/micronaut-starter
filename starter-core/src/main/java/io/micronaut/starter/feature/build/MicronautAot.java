@@ -34,6 +34,7 @@ import io.micronaut.starter.rocker.feature.build.maven.templates.aot;
 import io.micronaut.starter.feature.graalvm.GraalVM;
 import io.micronaut.starter.feature.security.SecurityJWT;
 import io.micronaut.starter.feature.security.SecurityOAuth2;
+import io.micronaut.starter.options.BuildTool;
 import io.micronaut.starter.options.Language;
 import io.micronaut.starter.options.Options;
 import io.micronaut.starter.template.RockerTemplate;
@@ -86,7 +87,8 @@ public class MicronautAot implements DefaultFeature, JvmPackagingFeature {
         addAotPluginsDependencies(generatorContext);
         if (generatorContext.getBuildTool().isGradle()) {
             addAotGradlePlugin(generatorContext);
-        } else {
+        } else if (generatorContext.getBuildTool() != BuildTool.SBT) {
+            // The sbt plugin has the settings of the optimizers
             addAotBuildProperties(generatorContext);
             addAotConfigurationPropertiesFiles(generatorContext);
         }
@@ -130,6 +132,8 @@ public class MicronautAot implements DefaultFeature, JvmPackagingFeature {
                         .pom()
                         .scope(Scope.AOT_PLUGIN)
                 );
+                generatorContext.addDependency(securityAotPluginDependency);
+            } else if (generatorContext.getBuildTool() == BuildTool.SBT) {
                 generatorContext.addDependency(securityAotPluginDependency);
             } else {
                 generatorContext.addDependency(securityAotPluginDependency.version("${micronaut.security.version}"));
@@ -178,6 +182,7 @@ public class MicronautAot implements DefaultFeature, JvmPackagingFeature {
 
     @Override
     public boolean shouldApply(ApplicationType applicationType, Options options, Set<Feature> selectedFeatures) {
-        return options.getLanguage() != Language.PYTHON;
+        // With sbt, the optimized classes are in the JAR that every task uses. The other build tools have a task or a property for it
+        return options.getLanguage() != Language.PYTHON && options.getBuildTool() != BuildTool.SBT;
     }
 }

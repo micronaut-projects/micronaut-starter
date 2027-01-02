@@ -30,7 +30,10 @@ import io.micronaut.starter.feature.database.DatabaseDriverFeatureDependencies;
 import io.micronaut.starter.feature.database.HibernateReactiveFeature;
 import io.micronaut.starter.feature.database.r2dbc.R2dbc;
 import io.micronaut.starter.feature.migration.MigrationFeature;
+import io.micronaut.starter.options.BuildTool;
 import jakarta.inject.Singleton;
+
+import java.util.Optional;
 
 @Requires(property = "micronaut.starter.feature.test.resources.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
@@ -71,14 +74,14 @@ public class TestResources implements Feature {
     public void apply(GeneratorContext generatorContext) {
         if (generatorContext.getBuildTool().isGradle()) {
             generatorContext.addBuildPlugin(MicronautTestResourcesGradlePlugin.builder().build());
-            if (isReactive(generatorContext)
-                    && generatorContext.isFeaturePresent(DatabaseDriverFeature.class)
-                    && !generatorContext.isFeaturePresent(MigrationFeature.class)) {
-                generatorContext.getFeature(DatabaseDriverFeature.class)
-                        .flatMap(DatabaseDriverFeatureDependencies::getJavaClientDependency)
-                        .map(Dependency.Builder::testResourcesService)
-                        .ifPresent(generatorContext::addDependency);
-            }
+            jdbcDriverForReactiveDatabase(generatorContext)
+                    .map(Dependency.Builder::testResourcesService)
+                    .ifPresent(generatorContext::addDependency);
+        } else if (generatorContext.getBuildTool() == BuildTool.SBT) {
+            // The sbt plugin adds the client, and gives the server the JDBC drivers that the tests have
+            jdbcDriverForReactiveDatabase(generatorContext)
+                    .map(Dependency.Builder::testRuntime)
+                    .ifPresent(generatorContext::addDependency);
         } else {
             BuildProperties buildProperties = generatorContext.getBuildProperties();
             buildProperties.put(MICRONAUT_TEST_RESOURCES_ENABLED, StringUtils.TRUE);
@@ -87,6 +90,17 @@ public class TestResources implements Feature {
                     .artifactId("micronaut-test-resources-client")
                     .developmentOnly());
         }
+    }
+
+    /**
+     * @return The JDBC driver with which the server waits for the database of an application that has only a reactive one
+     */
+    private Optional<Dependency.Builder> jdbcDriverForReactiveDatabase(GeneratorContext generatorContext) {
+        if (!isReactive(generatorContext) || generatorContext.isFeaturePresent(MigrationFeature.class)) {
+            return Optional.empty();
+        }
+        return generatorContext.getFeature(DatabaseDriverFeature.class)
+                .flatMap(DatabaseDriverFeatureDependencies::getJavaClientDependency);
     }
 
     private boolean isReactive(GeneratorContext generatorContext) {

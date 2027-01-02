@@ -1,0 +1,49 @@
+@import io.micronaut.starter.application.Project
+@import io.micronaut.starter.util.NameUtils
+@import io.micronaut.starter.feature.Features;
+
+@args (Features features, Project project)
+
+@if (project.getPackageName() != null) {
+package @NameUtils.toScalaPackageName(project.getPackageName())
+}
+
+@if (features.contains("aws-lambda-scheduled-event")) {
+import com.amazonaws.services.lambda.runtime.events.ScheduledEvent
+import io.micronaut.function.aws.MicronautRequestHandler
+} else if (features.contains("aws-lambda-s3-event-notification")) {
+import com.amazonaws.services.lambda.runtime.events.models.s3.S3EventNotification
+import io.micronaut.function.aws.MicronautRequestHandler
+} else  {
+import com.amazonaws.services.lambda.runtime.events.{APIGatewayProxyRequestEvent, APIGatewayProxyResponseEvent}
+import io.micronaut.function.aws.MicronautRequestHandler
+import io.micronaut.json.JsonMapper
+import jakarta.inject.Inject
+
+import java.io.IOException
+import scala.compiletime.uninitialized
+}
+
+@if (features.contains("aws-lambda-scheduled-event")) {
+class FunctionRequestHandler extends MicronautRequestHandler[ScheduledEvent, Void]:
+
+  override def execute(input: ScheduledEvent): Void = null
+} else if (features.contains("aws-lambda-s3-event-notification")) {
+class FunctionRequestHandler extends MicronautRequestHandler[S3EventNotification, Void]:
+
+  override def execute(input: S3EventNotification): Void = null
+} else {
+class FunctionRequestHandler extends MicronautRequestHandler[APIGatewayProxyRequestEvent, APIGatewayProxyResponseEvent]:
+
+  @@Inject
+  var objectMapper: JsonMapper = uninitialized
+
+  override def execute(input: APIGatewayProxyRequestEvent): APIGatewayProxyResponseEvent =
+    val response = APIGatewayProxyResponseEvent()
+    try
+      val json = String(objectMapper.writeValueAsBytes(java.util.Map.of("message", "Hello World")))
+      response.setStatusCode(200)
+      response.setBody(json)
+    catch case _: IOException => response.setStatusCode(500)
+    response
+}

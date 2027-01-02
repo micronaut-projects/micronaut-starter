@@ -22,6 +22,8 @@ import io.micronaut.starter.build.dependencies.*;
 import io.micronaut.starter.build.gradle.GradleFile;
 import io.micronaut.starter.build.gradle.GradlePlugin;
 import io.micronaut.starter.build.maven.MavenPlugin;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
+import io.micronaut.starter.feature.ScalaUnsupportedFeature;
 import io.micronaut.starter.feature.server.MicronautServerDependent;
 import io.micronaut.starter.options.BuildTool;
 import io.micronaut.starter.options.Language;
@@ -40,7 +42,7 @@ import java.net.URL;
 
 @Requires(property = "micronaut.starter.feature.views.react.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class React implements ViewFeature, MicronautServerDependent {
+public class React implements ScalaUnsupportedFeature, RequiresBuildToolPlugin, ViewFeature, MicronautServerDependent {
     public static final String NODE_GRADLE_PLUGIN_VERSION = "7.0.2";
     private static final String ARTIFACT_ID = "micronaut-views-react";
     private static final String[] FRONTEND_FILES = new String[]{

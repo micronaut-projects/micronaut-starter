@@ -27,6 +27,8 @@ import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
 import io.micronaut.starter.feature.FeatureContext;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
+import io.micronaut.starter.feature.ScalaUnsupportedFeature;
 import io.micronaut.starter.feature.function.AbstractFunctionFeature;
 import io.micronaut.starter.rocker.feature.function.oraclefunction.template.projectFnFunc;
 import io.micronaut.starter.feature.logging.Logback;
@@ -44,7 +46,7 @@ import jakarta.inject.Singleton;
 @Requires(property = "micronaut.starter.feature.oracle.function.http.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
 @Primary
-public class OracleFunction extends AbstractFunctionFeature implements OracleCloudFeature {
+public class OracleFunction extends AbstractFunctionFeature implements ScalaUnsupportedFeature, RequiresBuildToolPlugin, OracleCloudFeature {
     public static final String GROUP_ID_COM_FNPROJECT_FN = "com.fnproject.fn";
     public static final Dependency COM_FNPROJECT_RUNTIME = Dependency.builder()
             .groupId(GROUP_ID_COM_FNPROJECT_FN)

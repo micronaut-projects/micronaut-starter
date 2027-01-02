@@ -1,0 +1,17 @@
+@import io.micronaut.starter.application.Project
+@import io.micronaut.starter.util.NameUtils
+
+@args (
+Project project,
+String configClass
+)
+
+@if (project.getPackageName() != null) {
+package @NameUtils.toScalaPackageName(project.getPackageName())
+}
+
+import io.micronaut.jms.annotations.JMSProducer
+import @(configClass).CONNECTION_FACTORY_BEAN_NAME
+
+@@JMSProducer(CONNECTION_FACTORY_BEAN_NAME)
+trait @project.getClassName()

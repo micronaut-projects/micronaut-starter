@@ -337,6 +337,8 @@ public class GeneratorContext implements DependencyContext {
                 return groovyTemplate;
             case KOTLIN:
                 return kotlinTemplate;
+            case SCALA:
+                throw new IllegalArgumentException("No template for the language " + getLanguage());
             case JAVA:
             default:
                 return javaTemplate;
@@ -356,6 +358,27 @@ public class GeneratorContext implements DependencyContext {
                             RockerModel kotlinTemplate,
                             RockerModel groovyTemplate) {
         RockerModel rockerModel = parseModel(javaTemplate, kotlinTemplate, groovyTemplate);
+        addTemplate(templateName, new RockerTemplate(triggerFile, rockerModel));
+    }
+
+    /**
+     * Adds a template that also exists for Scala.
+     *
+     * @param templateName The name of the template
+     * @param triggerFile The path of the file
+     * @param javaTemplate The template for Java
+     * @param kotlinTemplate The template for Kotlin
+     * @param groovyTemplate The template for Groovy
+     * @param scalaTemplate The template for Scala
+     * @since 5.3.0
+     */
+    public void addTemplate(String templateName,
+                            String triggerFile,
+                            RockerModel javaTemplate,
+                            RockerModel kotlinTemplate,
+                            RockerModel groovyTemplate,
+                            RockerModel scalaTemplate) {
+        RockerModel rockerModel = getLanguage() == Language.SCALA ? scalaTemplate : parseModel(javaTemplate, kotlinTemplate, groovyTemplate);
         addTemplate(templateName, new RockerTemplate(triggerFile, rockerModel));
     }
 

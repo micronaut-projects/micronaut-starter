@@ -1,0 +1,19 @@
+@import io.micronaut.starter.build.gradle.GradleDsl
+
+@args (GradleDsl dsl, String targetJdk)
+
+@if (dsl == GradleDsl.KOTLIN) {
+tasks.withType<ScalaCompile>().configureEach {
+    // The Micronaut compiler plugin reads the annotation processors from the compile classpath
+    classpath += options.annotationProcessorPath!!
+    scalaCompileOptions.additionalParameters = listOf("-release:@targetJdk")
+    scalaCompileOptions.forkOptions.jvmArgs = listOf("--add-modules=java.compiler")
+}
+} else if (dsl == GradleDsl.GROOVY) {
+tasks.withType(ScalaCompile).configureEach {
+    // The Micronaut compiler plugin reads the annotation processors from the compile classpath
+    classpath += options.annotationProcessorPath
+    scalaCompileOptions.additionalParameters = ["-release:@targetJdk"]
+    scalaCompileOptions.forkOptions.jvmArgs = ["--add-modules=java.compiler"]
+}
+}

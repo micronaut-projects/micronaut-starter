@@ -22,6 +22,7 @@ import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
 import io.micronaut.starter.feature.langchain4j.Langchain4jLanguageModel;
 import io.micronaut.starter.feature.testresources.TestResources;
+import io.micronaut.starter.options.BuildTool;
 import jakarta.inject.Singleton;
 
 @Requires(property = "micronaut.starter.feature.langchain4j.ollama.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
@@ -53,7 +54,8 @@ public class OllamaLangchain4jLanguageModel implements Langchain4jLanguageModel 
     public void addDependencies(GeneratorContext generatorContext) {
         Langchain4jLanguageModel.super.addDependencies(generatorContext);
         generatorContext.addDependency(DEPENDENCY_MICRONAUT_LANGCHAIN4J_OLLAMA);
-        if (generatorContext.hasFeature(TestResources.class)) {
+        // The sbt plugin can only add modules of Micronaut Test Resources to the server
+        if (generatorContext.hasFeature(TestResources.class) && generatorContext.getBuildTool() != BuildTool.SBT) {
             generatorContext.addDependency(DEPENDENCY_MICRONAUT_LANGCHAIN4J_OLLAMA_TESTRESOURCES);
         }
     }

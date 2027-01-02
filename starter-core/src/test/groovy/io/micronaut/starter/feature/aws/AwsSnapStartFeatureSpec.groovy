@@ -27,7 +27,7 @@ class AwsSnapStartFeatureSpec extends ApplicationContextSpec implements CommandO
         !hasSnapStart(text)
 
         where:
-        buildTool << BuildToolUtils.JVM_BUILD_TOOLS
+        buildTool << BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasBuildPlugins(it) }
     }
 
     void 'Function AppStack imports included for SnapStart #buildTool'(BuildTool buildTool) {
@@ -71,7 +71,7 @@ class AwsSnapStartFeatureSpec extends ApplicationContextSpec implements CommandO
         usesApiGatewayToSnapStartVersionAlias(text)
 
         where:
-        buildTool << BuildToolUtils.JVM_BUILD_TOOLS
+        buildTool << BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasBuildPlugins(it) }
     }
 
     void 'SnapStart is enabled by default even without a API Gateway #buildTool'(BuildTool buildTool) {
@@ -85,7 +85,7 @@ class AwsSnapStartFeatureSpec extends ApplicationContextSpec implements CommandO
         !usesApiGatewayToSnapStartVersionAlias(text)
 
         where:
-        buildTool << BuildToolUtils.JVM_BUILD_TOOLS
+        buildTool << BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasBuildPlugins(it) }
     }
 
     private static boolean hasSnapStart(String text) {
@@ -97,7 +97,7 @@ class AwsSnapStartFeatureSpec extends ApplicationContextSpec implements CommandO
     }
 
     private static List<BuildTool> graalVmAndCdkSupportedBuilds() {
-        BuildToolUtils.JVM_BUILD_TOOLS - BuildTool.MAVEN
+        BuildTool.valuesGradle()
     }
     
     private static Options createOptions(BuildTool buildTool) {

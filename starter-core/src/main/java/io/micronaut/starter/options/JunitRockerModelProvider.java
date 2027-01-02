@@ -32,6 +32,8 @@ public interface JunitRockerModelProvider {
                 return groovyJunit();
             case KOTLIN:
                 return kotlinJunit();
+            case SCALA:
+                return scalaJunit();
             default:
                 throw new IllegalArgumentException("unable to find a junit RockerModel for lang: " + language.getName());
         }
@@ -54,4 +56,14 @@ public interface JunitRockerModelProvider {
      * @return {@link RockerModel} for {@link TestFramework#JUNIT} and {@link Language#KOTLIN}
      */
     RockerModel kotlinJunit();
+
+    /**
+     *
+     * @return {@link RockerModel} for {@link TestFramework#JUNIT} and {@link Language#SCALA}
+     * @throws IllegalArgumentException if there is no test for Scala
+     * @since 5.3.0
+     */
+    default RockerModel scalaJunit() {
+        throw new IllegalArgumentException("unable to find a junit RockerModel for lang: " + Language.SCALA.getName());
+    }
 }

@@ -31,7 +31,7 @@ class SecuritySessionSpec extends ApplicationContextSpec implements CommandOutpu
 
         then:
         verifier.hasDependency("io.micronaut.security", "micronaut-security-session")
-        verifier.hasDependency("io.micronaut.security", "micronaut-security-processor", Scope.ANNOTATION_PROCESSOR, 'micronaut.security.version', true)
+        verifier.hasManagedDependency("io.micronaut.security", "micronaut-security-processor", Scope.ANNOTATION_PROCESSOR, 'micronaut.security.version')
 
         where:
         buildTool << BuildTool.values()

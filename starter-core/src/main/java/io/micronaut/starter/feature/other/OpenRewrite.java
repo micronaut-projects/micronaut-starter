@@ -26,6 +26,7 @@ import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.build.gradle.GradlePlugin;
 import io.micronaut.starter.build.maven.MavenPlugin;
 import io.micronaut.starter.feature.LanguageSpecificFeature;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
 import io.micronaut.starter.rocker.feature.other.template.openrewriteGradlePlugin;
 import io.micronaut.starter.rocker.feature.other.template.openrewriteMavenPlugin;
 import io.micronaut.starter.options.BuildTool;
@@ -40,7 +41,7 @@ import static io.micronaut.starter.options.Language.JAVA;
 
 @Requires(property = "micronaut.starter.feature.openrewrite.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class OpenRewrite implements LanguageSpecificFeature {
+public class OpenRewrite implements RequiresBuildToolPlugin, LanguageSpecificFeature {
 
     private final CoordinateResolver coordinateResolver;
 

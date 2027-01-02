@@ -1,0 +1,34 @@
+@import io.micronaut.starter.application.Project
+@import io.micronaut.starter.util.NameUtils
+
+@args (
+Project project,
+String idType,
+Boolean jdbcRepository,
+String dialect
+)
+
+@if (project.getPackageName() != null) {
+package @NameUtils.toScalaPackageName(project.getPackageName())
+}
+
+@if (jdbcRepository) {
+import io.micronaut.data.jdbc.annotation.JdbcRepository
+@if (dialect != null) {
+import io.micronaut.data.model.query.builder.sql.Dialect
+}
+} else {
+import io.micronaut.data.annotation.Repository
+}
+import io.micronaut.data.repository.CrudRepository
+
+@if (jdbcRepository) {
+@if (dialect != null) {
+@@JdbcRepository(dialect = Dialect.@dialect)
+} else {
+@@JdbcRepository
+}
+} else {
+@@Repository
+}
+trait @project.getClassName()Repository extends CrudRepository[@project.getClassName(), @NameUtils.toScalaPackageName(idType)]

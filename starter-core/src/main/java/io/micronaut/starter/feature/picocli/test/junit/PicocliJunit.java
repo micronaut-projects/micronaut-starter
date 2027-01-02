@@ -28,6 +28,7 @@ import io.micronaut.starter.options.TestFramework;
 import io.micronaut.starter.rocker.feature.picocli.test.junit.picocliGroovyJunitTest;
 import io.micronaut.starter.rocker.feature.picocli.test.junit.picocliJunitTest;
 import io.micronaut.starter.rocker.feature.picocli.test.junit.picocliKotlinJunitTest;
+import io.micronaut.starter.rocker.feature.picocli.test.junit.picocliScalaJunitTest;
 import io.micronaut.starter.template.RockerTemplate;
 
 import jakarta.inject.Singleton;
@@ -66,6 +67,11 @@ public class PicocliJunit implements PicocliTestFeature {
             @Override
             public RockerModel kotlinJunit() {
                 return picocliKotlinJunitTest.template(getProject());
+            }
+
+            @Override
+            public RockerModel scalaJunit() {
+                return picocliScalaJunitTest.template(getProject());
             }
         };
     }

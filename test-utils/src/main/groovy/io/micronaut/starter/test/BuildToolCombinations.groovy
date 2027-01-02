@@ -18,9 +18,13 @@ package io.micronaut.starter.test
 import io.micronaut.starter.options.BuildTool
 import io.micronaut.starter.options.BuildToolUtils
 
+/**
+ * The build tools of the functional tests that generate and build an application for each combination.
+ * sbt is left out to keep the number of builds down: {@code NewBuildToolsSpec} covers it.
+ */
 class BuildToolCombinations {
 
-    static List<BuildTool> buildTools = BuildToolUtils.JVM_BUILD_TOOLS.findAll { b ->
+    static List<BuildTool> buildTools = (BuildToolUtils.JVM_BUILD_TOOLS - BuildTool.SBT).findAll { b ->
         if (b == BuildTool.MAVEN) {
             return !BuildToolTest.IGNORE_MAVEN
         }

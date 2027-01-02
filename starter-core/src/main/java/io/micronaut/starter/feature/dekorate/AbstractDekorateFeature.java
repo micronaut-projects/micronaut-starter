@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 import io.micronaut.starter.application.ApplicationType;
 import io.micronaut.starter.feature.Category;
 import io.micronaut.starter.feature.Feature;
+import io.micronaut.starter.feature.ScalaUnsupportedFeature;
 
 /**
  * Abstract implementation of Dekorate feature.
@@ -26,7 +27,7 @@ import io.micronaut.starter.feature.Feature;
  * @author Pavol Gressa
  * @since 2.0
  */
-public abstract class AbstractDekorateFeature implements Feature {
+public abstract class AbstractDekorateFeature implements ScalaUnsupportedFeature, Feature {
 
     @Override
     public String getCategory() {

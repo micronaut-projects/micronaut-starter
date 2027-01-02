@@ -46,7 +46,7 @@ class SelectOptionsControllerTest extends Specification {
         noExceptionThrown()
 
         and: "order is as expected"
-        selectOptionsDTO.build.options.value == [BuildTool.GRADLE, BuildTool.GRADLE_KOTLIN, BuildTool.MAVEN]
+        selectOptionsDTO.build.options.value == [BuildTool.GRADLE, BuildTool.GRADLE_KOTLIN, BuildTool.MAVEN, BuildTool.SBT]
 
         and: "the default is Gradle Kotlin"
         selectOptionsDTO.build.defaultOption.value == BuildTool.GRADLE_KOTLIN
@@ -61,8 +61,8 @@ class SelectOptionsControllerTest extends Specification {
 
         then:
         noExceptionThrown()
-        selectOptionsDTO.lang.options.value == [Language.JAVA, Language.GROOVY, Language.KOTLIN]
+        selectOptionsDTO.lang.options.value == [Language.JAVA, Language.GROOVY, Language.KOTLIN, Language.SCALA]
         selectOptionsDTO.test.options.value == [TestFramework.JUNIT, TestFramework.SPOCK, TestFramework.KOTEST]
-        selectOptionsDTO.build.options.value == [BuildTool.GRADLE, BuildTool.GRADLE_KOTLIN, BuildTool.MAVEN]
+        selectOptionsDTO.build.options.value == [BuildTool.GRADLE, BuildTool.GRADLE_KOTLIN, BuildTool.MAVEN, BuildTool.SBT]
     }
 }

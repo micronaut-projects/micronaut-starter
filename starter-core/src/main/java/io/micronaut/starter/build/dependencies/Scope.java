@@ -42,6 +42,7 @@ public class Scope implements Ordered {
 
     public static final Scope TEST_RESOURCES_SERVICE = new Scope(Source.MAIN, Collections.singletonList(Phase.TEST_RESOURCES_SERVICE), 13);
     public static final Scope ERRORPRONE = new Scope(Source.MAIN, Collections.singletonList(Phase.ERRORPRONE), 14);
+    public static final Scope SCALA_COMPILER_PLUGIN = new Scope(Source.MAIN, Collections.singletonList(Phase.SCALA_COMPILER_PLUGIN), 15);
 
     @NonNull
     private Source source;

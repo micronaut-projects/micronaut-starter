@@ -24,11 +24,12 @@ import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.dependencies.MicronautDependencyUtils;
 import io.micronaut.starter.feature.Category;
 import io.micronaut.starter.feature.FeatureContext;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
 import jakarta.inject.Singleton;
 
 @Requires(property = "micronaut.starter.feature.eclipsestore.rest.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class EclipseStoreRest implements EclipseStoreFeature {
+public class EclipseStoreRest implements RequiresBuildToolPlugin, EclipseStoreFeature {
 
     public static final String NAME = "eclipsestore-rest";
     public static final String ARTIFACT_ID_MICRONAUT_ECLIPSESTORE_REST = "micronaut-eclipsestore-rest";

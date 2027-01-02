@@ -53,7 +53,7 @@ class OpenTelemetryAnnotationsSpec extends ApplicationContextSpec implements Com
         BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, template)
 
         then:
-        verifier.hasDependency("io.micronaut.tracing", "micronaut-tracing-opentelemetry-annotation", Scope.ANNOTATION_PROCESSOR, 'micronaut.tracing.version', true)
+        verifier.hasManagedDependency("io.micronaut.tracing", "micronaut-tracing-opentelemetry-annotation", Scope.ANNOTATION_PROCESSOR, 'micronaut.tracing.version')
 
         where:
         buildTool << BuildTool.values().toList()

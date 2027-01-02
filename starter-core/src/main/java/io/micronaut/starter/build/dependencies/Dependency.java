@@ -224,6 +224,27 @@ public final class Dependency implements Coordinate {
                 dep.getSubstitutions());
     }
 
+    /**
+     * @param scope The scope
+     * @param version The version
+     * @param exclusions The exclusions
+     * @return The dependency with another scope, another version and other exclusions
+     */
+    @NonNull
+    Dependency with(@NonNull Scope scope, @Nullable String version, @Nullable List<Dependency> exclusions) {
+        return new Dependency(scope,
+                groupId,
+                artifactId,
+                version,
+                versionProperty,
+                requiresLookup,
+                annotationProcessorPriority,
+                order,
+                pom,
+                exclusions,
+                substitutions);
+    }
+
     public static class Builder {
 
         private Scope scope;

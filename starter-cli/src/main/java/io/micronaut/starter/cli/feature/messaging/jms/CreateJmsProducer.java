@@ -27,6 +27,7 @@ import io.micronaut.starter.cli.feature.PythonTemplates;
 import io.micronaut.starter.cli.rocker.feature.messaging.jms.template.producer.groovyProducer;
 import io.micronaut.starter.cli.rocker.feature.messaging.jms.template.producer.javaProducer;
 import io.micronaut.starter.cli.rocker.feature.messaging.jms.template.producer.kotlinProducer;
+import io.micronaut.starter.cli.rocker.feature.messaging.jms.template.producer.scalaProducer;
 import io.micronaut.starter.feature.messaging.jms.ActiveMqArtemis;
 import io.micronaut.starter.feature.messaging.jms.ActiveMqClassic;
 import io.micronaut.starter.feature.messaging.jms.SQS;
@@ -45,6 +46,7 @@ import java.io.IOException;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 import static io.micronaut.starter.options.Language.PYTHON;
 
 @Command(name = "create-jms-producer", description = "Creates a producer class for JMS")
@@ -99,6 +101,8 @@ public class CreateJmsProducer extends CodeGenCommand {
             rockerModel = groovyProducer.template(project, configClass);
         } else if (config.getSourceLanguage() == KOTLIN) {
             rockerModel = kotlinProducer.template(project, configClass);
+        } else if (config.getSourceLanguage() == SCALA) {
+            rockerModel = scalaProducer.template(project, configClass);
         } else if (config.getSourceLanguage() == PYTHON) {
             renderResult = templateRenderer.render(PythonTemplates.jmsProducer(project, configClass), overwrite);
         }

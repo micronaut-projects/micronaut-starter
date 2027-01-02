@@ -26,7 +26,6 @@ import io.micronaut.starter.feature.database.Oracle;
 import io.micronaut.starter.feature.database.PostgreSQL;
 import io.micronaut.starter.feature.database.SQLServer;
 import io.micronaut.starter.feature.oraclecloud.OracleCloudAutonomousDatabase;
-import io.micronaut.starter.options.BuildTool;
 import io.micronaut.starter.util.VersionInfo;
 import jakarta.inject.Singleton;
 

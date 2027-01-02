@@ -21,11 +21,13 @@ import io.micronaut.starter.application.ApplicationType;
 import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.gradle.GradlePlugin;
 import io.micronaut.starter.feature.JvmPackagingFeature;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
+import io.micronaut.starter.options.BuildTool;
 import jakarta.inject.Singleton;
 
 @Requires(property = "micronaut.starter.feature.jib.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class Jib implements JvmPackagingFeature {
+public class Jib implements RequiresBuildToolPlugin, JvmPackagingFeature {
 
     @Override
     public String getName() {
@@ -56,5 +58,10 @@ public class Jib implements JvmPackagingFeature {
                     .lookupArtifactId("jib-gradle-plugin")
                     .build());
         }
+    }
+
+    @Override
+    public boolean supports(BuildTool buildTool) {
+        return JvmPackagingFeature.super.supports(buildTool) && RequiresBuildToolPlugin.super.supports(buildTool);
     }
 }

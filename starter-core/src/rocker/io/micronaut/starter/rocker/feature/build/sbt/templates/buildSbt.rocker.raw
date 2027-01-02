@@ -1,0 +1,37 @@
+@import io.micronaut.starter.application.Project
+@import io.micronaut.starter.build.Repository
+@import io.micronaut.starter.build.sbt.SbtBuild
+@import io.micronaut.starter.build.sbt.SbtDependency
+@import io.micronaut.starter.feature.Features
+
+@args (Project project, Features features, SbtBuild sbtBuild)
+
+lazy val root = (project in file("."))
+  .enablePlugins(@sbtBuild.enabledPlugins())
+  .settings(
+    name := "@project.getName()",
+    organization := "@project.getPackageName()",
+    version := "0.1",
+    scalaVersion := "@sbtBuild.scalaVersion()",
+    scalacOptions += "-release:@features.getTargetJdk()",
+    micronautVersion := "@sbtBuild.micronautVersion()",
+
+@for (Repository repository : sbtBuild.repositories()) {
+    resolvers += "@repository.getId()" at "@repository.getUrl()",
+}
+    // The Micronaut platform defines the version of each dependency with "*"
+    libraryDependencies ++= Seq(
+@for (SbtDependency dependency : sbtBuild.dependencies()) {
+      @dependency.toSnippet(),
+}
+      "com.github.sbt.junit" % "jupiter-interface" % JupiterKeys.jupiterVersion.value % Test
+    ),
+@for (SbtDependency compilerPlugin : sbtBuild.compilerPlugins()) {
+    @compilerPlugin.toCompilerPluginSnippet(sbtBuild.scalaVersion()),
+}
+
+@if (features.mainClass().isPresent()) {
+    Compile / mainClass := Some("@features.mainClass().get()"),
+}
+@sbtBuild.renderPluginSettings()
+  )

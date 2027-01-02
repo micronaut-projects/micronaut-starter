@@ -45,6 +45,7 @@ import io.micronaut.starter.feature.function.CloudFeature;
 import io.micronaut.starter.feature.function.DocumentationLink;
 import io.micronaut.starter.feature.function.FunctionFeature;
 import io.micronaut.starter.feature.function.HandlerClassFeature;
+import io.micronaut.starter.options.BuildToolUtils;
 import io.micronaut.starter.rocker.feature.function.awslambda.template.awsLambdaFunctionRequestHandlerGroovy;
 import io.micronaut.starter.rocker.feature.function.awslambda.template.awsLambdaFunctionRequestHandlerGroovyJunit;
 import io.micronaut.starter.rocker.feature.function.awslambda.template.awsLambdaFunctionRequestHandlerJava;
@@ -52,6 +53,8 @@ import io.micronaut.starter.rocker.feature.function.awslambda.template.awsLambda
 import io.micronaut.starter.rocker.feature.function.awslambda.template.awsLambdaFunctionRequestHandlerKoTest;
 import io.micronaut.starter.rocker.feature.function.awslambda.template.awsLambdaFunctionRequestHandlerKotlin;
 import io.micronaut.starter.rocker.feature.function.awslambda.template.awsLambdaFunctionRequestHandlerKotlinJunit;
+import io.micronaut.starter.rocker.feature.function.awslambda.template.awsLambdaFunctionRequestHandlerScala;
+import io.micronaut.starter.rocker.feature.function.awslambda.template.awsLambdaFunctionRequestHandlerScalaJunit;
 import io.micronaut.starter.rocker.feature.function.awslambda.template.awsLambdaFunctionRequestHandlerSpock;
 import io.micronaut.starter.rocker.feature.function.awslambda.template.homeControllerGroovy;
 import io.micronaut.starter.rocker.feature.function.awslambda.template.homeControllerGroovyJunit;
@@ -60,6 +63,8 @@ import io.micronaut.starter.rocker.feature.function.awslambda.template.homeContr
 import io.micronaut.starter.rocker.feature.function.awslambda.template.homeControllerKoTest;
 import io.micronaut.starter.rocker.feature.function.awslambda.template.homeControllerKotlin;
 import io.micronaut.starter.rocker.feature.function.awslambda.template.homeControllerKotlinJunit;
+import io.micronaut.starter.rocker.feature.function.awslambda.template.homeControllerScala;
+import io.micronaut.starter.rocker.feature.function.awslambda.template.homeControllerScalaJunit;
 import io.micronaut.starter.rocker.feature.function.awslambda.template.homeControllerSpock;
 import io.micronaut.starter.feature.graalvm.GraalVM;
 import io.micronaut.starter.feature.httpclient.HttpClientFeature;
@@ -114,6 +119,11 @@ public class AwsLambda implements FunctionFeature, DefaultFeature, AwsCloudFeatu
     private static final Dependency DEPENDENCY_MICRONAUT_FUNCTION_AWS_API_PROXY_TEST = MicronautDependencyUtils.awsDependency()
             .artifactId("micronaut-function-aws-api-proxy-test")
             .compile()
+            .build();
+
+    private static final Dependency DEPENDENCY_MICRONAUT_FUNCTION_AWS_API_PROXY_TEST_SCOPE = MicronautDependencyUtils.awsDependency()
+            .artifactId("micronaut-function-aws-api-proxy-test")
+            .test()
             .build();
 
     private final ShadePlugin shadePlugin;
@@ -247,9 +257,11 @@ public class AwsLambda implements FunctionFeature, DefaultFeature, AwsCloudFeatu
         if (generatorContext.getApplicationType() == ApplicationType.FUNCTION) {
             generatorContext.addDependency(DEPENDENCY_MICRONAUT_FUNCTION_AWS);
         }
-        if (generatorContext.getBuildTool() == BuildTool.MAVEN && generatorContext.getApplicationType() == DEFAULT) {
+        if (BuildToolUtils.listsRuntimeDependencies(generatorContext.getBuildTool()) && generatorContext.getApplicationType() == DEFAULT) {
             generatorContext.addDependency(DEPENDENCY_MICRONAUT_FUNCTION_AWS_API_PROXY);
-            generatorContext.addDependency(DEPENDENCY_MICRONAUT_FUNCTION_AWS_API_PROXY_TEST);
+            generatorContext.addDependency(generatorContext.getBuildTool() == BuildTool.MAVEN ?
+                    DEPENDENCY_MICRONAUT_FUNCTION_AWS_API_PROXY_TEST :
+                    DEPENDENCY_MICRONAUT_FUNCTION_AWS_API_PROXY_TEST_SCOPE);
         }
         if (generatorContext.getBuildTool() == BuildTool.MAVEN && generatorContext.hasFeature(GraalVM.class)) {
             generatorContext.addDependency(AwsLambdaCustomRuntime.DEPENDENCY_AWS_FUNCTION_AWS_CUSTOM_RUNTIME);
@@ -307,7 +319,8 @@ public class AwsLambda implements FunctionFeature, DefaultFeature, AwsCloudFeatu
                 homeControllerJavaJunit.template(project, handler),
                 homeControllerGroovyJunit.template(project, handler),
                 homeControllerKotlinJunit.template(project, handler),
-                homeControllerKoTest.template(project, handler));
+                homeControllerKoTest.template(project, handler),
+                homeControllerScalaJunit.template(project, handler));
         generatorContext.addTemplate("testHomeController", testSource, provider);
     }
 
@@ -316,7 +329,8 @@ public class AwsLambda implements FunctionFeature, DefaultFeature, AwsCloudFeatu
         generatorContext.addTemplate("homeController", controllerFile,
                 homeControllerJava.template(project),
                 homeControllerKotlin.template(project),
-                homeControllerGroovy.template(project));
+                homeControllerGroovy.template(project),
+                homeControllerScala.template(project));
     }
 
     private void addTest(GeneratorContext generatorContext, Project project) {
@@ -325,7 +339,8 @@ public class AwsLambda implements FunctionFeature, DefaultFeature, AwsCloudFeatu
                 awsLambdaFunctionRequestHandlerJavaJunit.template(project),
                 awsLambdaFunctionRequestHandlerGroovyJunit.template(project),
                 awsLambdaFunctionRequestHandlerKotlinJunit.template(project),
-                awsLambdaFunctionRequestHandlerKoTest.template(project));
+                awsLambdaFunctionRequestHandlerKoTest.template(project),
+                awsLambdaFunctionRequestHandlerScalaJunit.template(project));
         generatorContext.addTemplate("testFunctionRequestHandler", testSource, provider);
     }
 
@@ -334,7 +349,8 @@ public class AwsLambda implements FunctionFeature, DefaultFeature, AwsCloudFeatu
         generatorContext.addTemplate("functionRequestHandler", awsLambdaRequestHandlerFile,
                 awsLambdaFunctionRequestHandlerJava.template(generatorContext.getFeatures(), project),
                 awsLambdaFunctionRequestHandlerKotlin.template(generatorContext.getFeatures(), project),
-                awsLambdaFunctionRequestHandlerGroovy.template(generatorContext.getFeatures(), project));
+                awsLambdaFunctionRequestHandlerGroovy.template(generatorContext.getFeatures(), project),
+                awsLambdaFunctionRequestHandlerScala.template(generatorContext.getFeatures(), project));
     }
 
     @Override

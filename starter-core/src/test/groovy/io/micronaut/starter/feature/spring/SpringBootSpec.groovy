@@ -63,7 +63,7 @@ class SpringBootSpec extends ApplicationContextSpec {
         BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, template)
 
         then:
-        verifier.hasDependency("io.micronaut.spring", "micronaut-spring-annotation", Scope.ANNOTATION_PROCESSOR, 'micronaut.spring.version', true)
+        verifier.hasManagedDependency("io.micronaut.spring", "micronaut-spring-annotation", Scope.ANNOTATION_PROCESSOR, 'micronaut.spring.version')
         verifier.hasDependency("org.springframework.boot", "spring-boot-starter-web", Scope.COMPILE)
         verifier.hasDependency("io.micronaut.spring", "micronaut-spring-boot", Scope.RUNTIME)
 

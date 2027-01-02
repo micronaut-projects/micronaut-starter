@@ -25,6 +25,7 @@ import io.micronaut.starter.cli.command.CodeGenCommand;
 import io.micronaut.starter.cli.rocker.feature.messaging.rabbitmq.template.listener.groovyListener;
 import io.micronaut.starter.cli.rocker.feature.messaging.rabbitmq.template.listener.javaListener;
 import io.micronaut.starter.cli.rocker.feature.messaging.rabbitmq.template.listener.kotlinListener;
+import io.micronaut.starter.cli.rocker.feature.messaging.rabbitmq.template.listener.scalaListener;
 import io.micronaut.starter.template.RenderResult;
 import io.micronaut.starter.template.RockerTemplate;
 import io.micronaut.starter.template.TemplateRenderer;
@@ -34,6 +35,7 @@ import picocli.CommandLine.Parameters;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 
 @Command(name = "create-rabbitmq-listener", description = "Creates a listener class for RabbitMQ")
 @Prototype
@@ -68,6 +70,8 @@ public class CreateRabbitMQListener extends CodeGenCommand {
             rockerModel = groovyListener.template(project);
         } else if (config.getSourceLanguage() == KOTLIN) {
             rockerModel = kotlinListener.template(project);
+        } else if (config.getSourceLanguage() == SCALA) {
+            rockerModel = scalaListener.template(project);
         }
         renderResult = templateRenderer.render(new RockerTemplate(path, rockerModel), overwrite);
 

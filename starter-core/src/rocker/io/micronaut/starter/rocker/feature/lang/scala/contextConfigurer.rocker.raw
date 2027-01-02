@@ -1,0 +1,12 @@
+@args (String defaultEnvironment, boolean eagerInitSingleton)
+
+@@ContextConfigurer
+class Configurer extends ApplicationContextConfigurer:
+
+  override def configure(builder: ApplicationContextBuilder): Unit =
+@if (defaultEnvironment != null) {
+    builder.defaultEnvironments("@(defaultEnvironment)")
+}
+@if (eagerInitSingleton) {
+    builder.eagerInitSingletons(true)
+}

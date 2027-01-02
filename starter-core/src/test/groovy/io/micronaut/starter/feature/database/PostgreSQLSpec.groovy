@@ -26,7 +26,7 @@ class PostgreSQLSpec extends ApplicationContextSpec {
 
         when:
         template = new BuildBuilder(beanContext, buildTool).features(['postgres', 'testcontainers']).language(language).render()
-        verifier = BuildTestUtil.verifier(buildTool, template)
+        verifier = BuildTestUtil.verifier(buildTool, language, template)
 
         then:
         verifier.hasDependency("org.postgresql", "postgresql", Scope.RUNTIME)

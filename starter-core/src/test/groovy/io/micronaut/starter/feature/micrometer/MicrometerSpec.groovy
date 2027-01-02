@@ -144,7 +144,7 @@ class MicrometerSpec extends ApplicationContextSpec implements CommandOutputFixt
         BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, language, template)
 
         then:
-        verifier.hasDependency("io.micronaut.micrometer", "micronaut-micrometer-annotation", Scope.ANNOTATION_PROCESSOR, "micronaut.micrometer.version", true)
+        verifier.hasManagedDependency("io.micronaut.micrometer", "micronaut-micrometer-annotation", Scope.ANNOTATION_PROCESSOR, "micronaut.micrometer.version")
 
         where:
         [language, buildTool] << [Language.values(), BuildTool.values()].combinations().findAll { it -> supportedLanguages(it[1]).contains(it[0]) }

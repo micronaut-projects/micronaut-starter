@@ -20,6 +20,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.feature.MicronautCommunityFeature;
+import io.micronaut.starter.feature.ScalaUnsupportedFeature;
 import io.micronaut.starter.options.Language;
 import io.micronaut.starter.options.MicronautVersion;
 import io.micronaut.starter.options.TestFramework;
@@ -27,7 +28,7 @@ import io.micronaut.starter.template.RockerTemplate;
 
 import java.util.Optional;
 
-public interface AgoraPulseFeature extends MicronautCommunityFeature {
+public interface AgoraPulseFeature extends ScalaUnsupportedFeature, MicronautCommunityFeature {
 
     @Override
     default MicronautVersion builtWithMicronautVersion() {

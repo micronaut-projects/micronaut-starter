@@ -30,7 +30,9 @@ import io.micronaut.starter.rocker.feature.server.template.javaController;
 import io.micronaut.starter.rocker.feature.server.template.javaJunit;
 import io.micronaut.starter.rocker.feature.server.template.koTest;
 import io.micronaut.starter.rocker.feature.server.template.kotlinController;
+import io.micronaut.starter.rocker.feature.server.template.scalaController;
 import io.micronaut.starter.rocker.feature.server.template.kotlinJunit;
+import io.micronaut.starter.rocker.feature.server.template.scalaJunit;
 import io.micronaut.starter.rocker.feature.server.template.spock;
 import io.micronaut.starter.io.ConsoleOutput;
 import io.micronaut.starter.io.OutputHandler;
@@ -49,6 +51,7 @@ import java.util.List;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 
 @Command(name = "create-controller", description = "Creates a controller and associated test")
 public class CreateControllerCommand extends CodeGenCommand {
@@ -96,6 +99,8 @@ public class CreateControllerCommand extends CodeGenCommand {
             renderResult = templateRenderer.render(new RockerTemplate(GROOVY.getSrcDir() + "/{packagePath}/{className}Controller." + GROOVY.getExtension(), groovyController.template(project)), overwrite);
         } else if (config.getSourceLanguage() == KOTLIN) {
             renderResult = templateRenderer.render(new RockerTemplate(KOTLIN.getSrcDir() + "/{packagePath}/{className}Controller." + KOTLIN.getExtension(), kotlinController.template(project)), overwrite);
+        } else if (config.getSourceLanguage() == SCALA) {
+            renderResult = templateRenderer.render(new RockerTemplate(SCALA.getSrcDir() + "/{packagePath}/{className}Controller." + SCALA.getExtension(), scalaController.template(project)), overwrite);
         }
 
         if (renderResult != null) {
@@ -115,7 +120,8 @@ public class CreateControllerCommand extends CodeGenCommand {
                 javaJunit.template(project, true),
                 groovyJunit.template(project, true),
                 kotlinJunit.template(project, true),
-                koTest.template(project, true));
+                koTest.template(project, true),
+                scalaJunit.template(project, true));
         RockerModel rockerModel = provider.findModel(config.getSourceLanguage(), config.getTestFramework());
         renderResult = templateRenderer.render(new RockerTemplate(path, rockerModel), overwrite);
 

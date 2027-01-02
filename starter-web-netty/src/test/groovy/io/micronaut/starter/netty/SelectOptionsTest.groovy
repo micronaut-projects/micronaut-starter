@@ -41,12 +41,12 @@ class SelectOptionsTest extends Specification {
 
         then: "We get all the languages"
         def languageOpts = selectOptions.lang.options
-        languageOpts.size() == 3
+        languageOpts.size() == 4
 
         then: "We get the correct Language default"
         selectOptions.lang.defaultOption.value == Language.DEFAULT_OPTION
 
-        [Language.JAVA, Language.GROOVY, Language.KOTLIN].each { lang ->
+        [Language.JAVA, Language.GROOVY, Language.KOTLIN, Language.SCALA].each { lang ->
             then: "We can find the ${lang.name()} language"
             languageOpts.find {so -> lang == so.value} != null
         }
@@ -77,12 +77,12 @@ class SelectOptionsTest extends Specification {
 
         then: "We have all the build tools options"
         def buildOpts = selectOptions.build.options
-        buildOpts.size() == 3
+        buildOpts.size() == 4
 
         then: "We get the correct build tool default"
         selectOptions.build.defaultOption.value == BuildTool.DEFAULT_OPTION
 
-        [BuildTool.GRADLE, BuildTool.GRADLE_KOTLIN, BuildTool.MAVEN].each { t ->
+        [BuildTool.GRADLE, BuildTool.GRADLE_KOTLIN, BuildTool.MAVEN, BuildTool.SBT].each { t ->
             then: "We can find the ${t.name()} build tool"
             buildOpts.find {so -> t == so.value} != null
         }

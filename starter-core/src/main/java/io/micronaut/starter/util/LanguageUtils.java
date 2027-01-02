@@ -21,7 +21,7 @@ import io.micronaut.starter.options.Language;
 import java.util.List;
 
 public final class LanguageUtils {
-    public static final List<Language> JVM_LANGUAGES = List.of(Language.JAVA, Language.GROOVY, Language.KOTLIN);
+    public static final List<Language> JVM_LANGUAGES = List.of(Language.JAVA, Language.GROOVY, Language.KOTLIN, Language.SCALA);
 
     private LanguageUtils() {
 
@@ -30,6 +30,9 @@ public final class LanguageUtils {
     public static List<Language> supportedLanguages(BuildTool buildTool) {
         if (buildTool == BuildTool.MAVEN) {
             return List.of(Language.JAVA, Language.GROOVY);
+        }
+        if (buildTool == BuildTool.SBT) {
+            return List.of(Language.SCALA);
         }
         if (buildTool == BuildTool.PYRONAUT) {
             return List.of(Language.PYTHON);

@@ -25,6 +25,7 @@ import io.micronaut.starter.build.gradle.GradlePlugin;
 import io.micronaut.starter.build.maven.MavenPlugin;
 import io.micronaut.starter.feature.Category;
 import io.micronaut.starter.feature.Feature;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
 import io.micronaut.starter.rocker.feature.asciidoctor.template.asciidocGradle;
 import io.micronaut.starter.rocker.feature.asciidoctor.template.asciidocMavenPlugin;
 import io.micronaut.starter.rocker.feature.asciidoctor.template.indexAdoc;
@@ -36,7 +37,7 @@ import jakarta.inject.Singleton;
 
 @Requires(property = "micronaut.starter.feature.asciidoctor.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class Asciidoctor implements Feature {
+public class Asciidoctor implements RequiresBuildToolPlugin, Feature {
 
     private final CoordinateResolver coordinateResolver;
 

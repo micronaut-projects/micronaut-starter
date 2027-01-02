@@ -207,7 +207,7 @@ class AwsLambdaSpec extends ApplicationContextSpec implements CommandOutputFixtu
         verifier.hasDependency('io.micronaut.aws', 'micronaut-function-aws')
 
         where:
-        [language, buildTool] << [GraalVMFeatureValidator.supportedLanguages(), BuildTool.values()].combinations().findAll { it -> supportedLanguages(it[1]).contains(it[0]) }
+        [language, buildTool] << [GraalVMFeatureValidator.supportedLanguages(), BuildTool.values().findAll { BuildToolUtils.hasBuildPlugins(it) }].combinations().findAll { it -> supportedLanguages(it[1]).contains(it[0]) }
     }
 
     void 'function with gradle, with features aws-lambda and graalvm for language=#language'() {
@@ -460,6 +460,20 @@ tasks.named<io.micronaut.gradle.docker.NativeImageDockerfile>("dockerfileNative"
 
         where:
         language << supportedLanguages(BuildTool.MAVEN)
+    }
+
+    void 'the archive that sbt deploys does not have the proxy test library'() {
+        when:
+        String template = new BuildBuilder(beanContext, BuildTool.SBT)
+                .language(Language.SCALA)
+                .features([AwsLambda.FEATURE_NAME_AWS_LAMBDA])
+                .render()
+        BuildTestVerifier verifier = BuildTestUtil.verifier(BuildTool.SBT, Language.SCALA, template)
+
+        then:
+        verifier.hasDependency("io.micronaut.aws", "micronaut-function-aws-api-proxy", Scope.COMPILE)
+        verifier.hasDependency("io.micronaut.aws", "micronaut-function-aws-api-proxy-test", Scope.TEST)
+        !verifier.hasDependency("io.micronaut.aws", "micronaut-function-aws-api-proxy-test", Scope.COMPILE)
     }
 
     void '#applicationType app with gradle and feature aws-lambda and graalvm applies aws-lambda-custom-runtime for language=#language'(

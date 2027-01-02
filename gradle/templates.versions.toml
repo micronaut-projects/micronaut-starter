@@ -53,6 +53,7 @@ micronaut-aot = "3.0.0-RC1"
 micronaut-test-resources = "4.0.0"
 micronaut-build-plugins = "8.0.0-M18"
 micronaut-gradle-plugin = "5.0.2"
+micronaut-scala = "1.0.0-M7"
 mockserver-client-java = "5.15.0"
 mockk = "1.13.17"
 nullaway = "0.13.1"
@@ -62,6 +63,9 @@ rewrite-maven-plugin = "5.47.3"
 rewrite-micronaut = "2.33.5"
 rocker-gradle-plugin = "3.3.1"
 rocker-maven-plugin = "2.4.0"
+sbt-assembly = "2.5.0"
+sbt-jupiter-interface = "0.20.0"
+scala = "3.9.0" # On upgrade, change the artifact ID of micronaut-inject-scala too: the compiler plugin is published per Scala version.
 slf4j-simple-logger = "2.0.0"
 zeebe-micronaut-client = "1.20.0"
 ktor = "2.3.13"
@@ -152,6 +156,8 @@ micronaut-crac-plugin = { module = "io.micronaut.gradle:micronaut-crac-plugin", 
 micronaut-gradle-plugin = { module = "io.micronaut.gradle:micronaut-gradle-plugin", version.ref = "micronaut-gradle-plugin" }
 micronaut-test-resources-plugin = { module = "io.micronaut.gradle:micronaut-test-resources-plugin", version.ref = "micronaut-gradle-plugin" }
 micronaut-configuration-validation-plugin = { module = "io.micronaut.gradle:micronaut-configuration-validation-plugin", version.ref = "micronaut-gradle-plugin" }
+micronaut-inject-scala = { module = "io.micronaut.scala:micronaut-inject-scala_3.9.0", version.ref = "micronaut-scala" }
+micronaut-runtime-scala = { module = "io.micronaut.scala:micronaut-runtime-scala", version.ref = "micronaut-scala" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 mockserver-client-java = { module = "org.mock-server:mockserver-client-java", version.ref = "mockserver-client-java" }
 protobuf-gradle-plugin = { module = "gradle.plugin.com.google.protobuf:protobuf-gradle-plugin", version.ref = "protobuf-gradle-plugin" }
@@ -160,6 +166,10 @@ rewrite-maven-plugin = { module = "org.openrewrite.maven:rewrite-maven-plugin", 
 rewrite-micronaut = { module = "org.openrewrite.recipe:rewrite-micronaut", version.ref = "rewrite-micronaut" }
 rocker-gradle-plugin = { module = "nu.studer.rocker:nu.studer.rocker.gradle.plugin", version.ref = "rocker-gradle-plugin" }
 rocker-maven-plugin = { module = "com.fizzed:rocker-maven-plugin", version.ref = "rocker-maven-plugin" }
+sbt-assembly = { module = "com.eed3si9n:sbt-assembly_sbt2_3", version.ref = "sbt-assembly" }
+sbt-micronaut = { module = "io.micronaut.scala:sbt-micronaut_sbt2_3", version.ref = "micronaut-scala" }
+sbt-jupiter-interface = { module = "com.github.sbt.junit:sbt-jupiter-interface_sbt2_3", version.ref = "sbt-jupiter-interface" }
+scala3-library = { module = "org.scala-lang:scala3-library_3", version.ref = "scala" }
 slf4j-simple-logger = { module = "io.goodforgod:slf4j-simple-logger", version.ref = "slf4j-simple-logger" }
 zeebe-micronaut-client = { module = "info.novatec:micronaut-zeebe-client-feature", version.ref = "zeebe-micronaut-client" }
 buildless-gradle-plugin = { module = "build.less:buildless-plugin-gradle", version.ref = "buildless" }

@@ -27,6 +27,7 @@ import io.micronaut.starter.cli.feature.PythonTemplates;
 import io.micronaut.starter.cli.rocker.feature.messaging.jms.template.listener.groovyListener;
 import io.micronaut.starter.cli.rocker.feature.messaging.jms.template.listener.javaListener;
 import io.micronaut.starter.cli.rocker.feature.messaging.jms.template.listener.kotlinListener;
+import io.micronaut.starter.cli.rocker.feature.messaging.jms.template.listener.scalaListener;
 import io.micronaut.starter.feature.messaging.jms.ActiveMqArtemis;
 import io.micronaut.starter.feature.messaging.jms.ActiveMqClassic;
 import io.micronaut.starter.feature.messaging.jms.SQS;
@@ -45,6 +46,7 @@ import java.io.IOException;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 import static io.micronaut.starter.options.Language.PYTHON;
 
 @Command(name = "create-jms-consumer", description = "Creates a consumer class for JMS")
@@ -99,6 +101,8 @@ public class CreateJmsConsumer extends CodeGenCommand {
             rockerModel = groovyListener.template(project, configClass);
         } else if (config.getSourceLanguage() == KOTLIN) {
             rockerModel = kotlinListener.template(project, configClass);
+        } else if (config.getSourceLanguage() == SCALA) {
+            rockerModel = scalaListener.template(project, configClass);
         } else if (config.getSourceLanguage() == PYTHON) {
             renderResult = templateRenderer.render(PythonTemplates.jmsConsumer(project, configClass), overwrite);
         }

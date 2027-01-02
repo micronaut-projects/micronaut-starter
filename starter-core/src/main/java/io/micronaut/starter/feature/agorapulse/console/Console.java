@@ -24,6 +24,7 @@ import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.dependencies.Coordinate;
 import io.micronaut.starter.build.dependencies.Dependency;
 import io.micronaut.starter.feature.Category;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
 import io.micronaut.starter.feature.agorapulse.AgoraPulseFeature;
 import io.micronaut.starter.rocker.feature.agorapulse.console.template.consoleGroovyDsl;
 import io.micronaut.starter.rocker.feature.agorapulse.console.template.consoleGroovyHttp;
@@ -44,7 +45,7 @@ import java.util.UUID;
 
 @Requires(property = "micronaut.starter.feature.agorapulse.micronaut.console.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class Console implements AgoraPulseFeature {
+public class Console implements RequiresBuildToolPlugin, AgoraPulseFeature {
 
     protected static final String ARTIFACT_ID = "micronaut-console";
     protected static final String SSRF_HEADER_NAME = "X-Console-Verify";

@@ -57,7 +57,7 @@ class MicronautHttpValidationSpec  extends ApplicationContextSpec {
         BuildTestVerifier verifier = BuildTestUtil.verifier(buildTool, template)
 
         then:
-        verifier.hasDependency("io.micronaut", "micronaut-http-validation", Scope.ANNOTATION_PROCESSOR, 'micronaut.core.version', true)
+        verifier.hasManagedDependency("io.micronaut", "micronaut-http-validation", Scope.ANNOTATION_PROCESSOR, 'micronaut.core.version')
 
         where:
         buildTool << BuildTool.values()

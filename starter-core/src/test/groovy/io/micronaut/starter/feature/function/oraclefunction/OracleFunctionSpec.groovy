@@ -66,7 +66,7 @@ class OracleFunctionSpec extends BeanContextSpec  implements CommandOutputFixtur
                 .contains("class FooControllerTest")
 
         where:
-        [language, useSerde] << [LanguageUtils.JVM_LANGUAGES, [true, false]].combinations()
+        [language, useSerde] << [LanguageUtils.JVM_LANGUAGES - Language.SCALA, [true, false]].combinations()
     }
 
     void "runtime for gradle and oracle-function"() {
@@ -214,7 +214,7 @@ class OracleFunctionSpec extends BeanContextSpec  implements CommandOutputFixtur
         !verifier.hasDependency("io.micronaut.oraclecloud", "micronaut-oraclecloud-function-http-test")
 
         where:
-        [language, buildTool] << [LanguageUtils.JVM_LANGUAGES, BuildToolUtils.JVM_BUILD_TOOLS].combinations().findAll {
+        [language, buildTool] << [LanguageUtils.JVM_LANGUAGES - Language.SCALA, BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasBuildPlugins(it) }].combinations().findAll {
             supportedLanguages(it[1]).contains(it[0])
         }
 
@@ -247,7 +247,7 @@ class OracleFunctionSpec extends BeanContextSpec  implements CommandOutputFixtur
         !verifier.hasDependency("io.micronaut.oraclecloud", "micronaut-oraclecloud-function")
 
         where:
-        [language, buildTool] << [LanguageUtils.JVM_LANGUAGES, BuildToolUtils.JVM_BUILD_TOOLS].combinations().findAll {
+        [language, buildTool] << [LanguageUtils.JVM_LANGUAGES - Language.SCALA, BuildToolUtils.JVM_BUILD_TOOLS.findAll { BuildToolUtils.hasBuildPlugins(it) }].combinations().findAll {
             supportedLanguages(it[1]).contains(it[0])
         }
     }

@@ -25,6 +25,7 @@ import io.micronaut.starter.build.gradle.GradleFile;
 import io.micronaut.starter.build.gradle.GradlePlugin;
 import io.micronaut.starter.feature.Category;
 import io.micronaut.starter.feature.Feature;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
 import io.micronaut.starter.rocker.feature.build.gradle.templates.develocity;
 import io.micronaut.starter.rocker.feature.build.maven.templates.extensions;
 import io.micronaut.starter.template.RockerTemplate;
@@ -33,7 +34,7 @@ import jakarta.inject.Singleton;
 
 @Requires(property = "micronaut.starter.feature.develocity.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class Develocity implements Feature, DevelocityConfiguration {
+public class Develocity implements RequiresBuildToolPlugin, Feature, DevelocityConfiguration {
     public static final String DEVELOCITY_PLUGIN_ID = "com.gradle.develocity";
     public static final String DEVELOCITY_GRADLE_PLUGIN_ARTIFACT_ID = "develocity-gradle-plugin";
     private static final String SLASH = "/";

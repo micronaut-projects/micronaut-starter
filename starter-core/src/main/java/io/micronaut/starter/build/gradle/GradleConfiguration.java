@@ -45,7 +45,8 @@ public enum GradleConfiguration implements Ordered {
     OPENREWRITE("rewrite", 15),
     TEST_RESOURCES_SERVICE("testResourcesService", 16),
     AOT_PLUGIN("aotPlugins", 17),
-    ERRORPRONE("errorprone", 18);
+    ERRORPRONE("errorprone", 18),
+    SCALA_COMPILER_PLUGINS("scalaCompilerPlugins", 19);
 
     private final String configurationName;
     private final int order;
@@ -119,6 +120,9 @@ public enum GradleConfiguration implements Ordered {
                 }
                 if (scope.getPhases().contains(Phase.ERRORPRONE)) {
                     return Optional.of(GradleConfiguration.ERRORPRONE);
+                }
+                if (scope.getPhases().contains(Phase.SCALA_COMPILER_PLUGIN)) {
+                    return Optional.of(GradleConfiguration.SCALA_COMPILER_PLUGINS);
                 }
                 break;
             case TEST:

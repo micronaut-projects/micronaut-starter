@@ -16,6 +16,7 @@
 package io.micronaut.starter.feature.github.workflows.docker;
 
 import io.micronaut.starter.application.generator.GeneratorContext;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
 import io.micronaut.starter.feature.github.workflows.GitHubWorkflowFeature;
 import io.micronaut.starter.feature.github.workflows.Secret;
 import io.micronaut.starter.options.BuildTool;
@@ -29,7 +30,7 @@ import java.util.List;
  * @author Pavol Gressa
  * @since 2.2
  */
-public abstract class AbstractDockerRegistryWorkflow extends GitHubWorkflowFeature {
+public abstract class AbstractDockerRegistryWorkflow extends GitHubWorkflowFeature implements RequiresBuildToolPlugin {
 
     public static final String DOCKER_USERNAME = "DOCKER_USERNAME";
     public static final String DOCKER_PASSWORD = "DOCKER_PASSWORD";
@@ -54,4 +55,9 @@ public abstract class AbstractDockerRegistryWorkflow extends GitHubWorkflowFeatu
     }
 
     public abstract String getWorkflowFileName(GeneratorContext generatorContext);
+
+    @Override
+    public boolean supports(BuildTool buildTool) {
+        return super.supports(buildTool) && RequiresBuildToolPlugin.super.supports(buildTool);
+    }
 }

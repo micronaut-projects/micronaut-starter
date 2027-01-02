@@ -24,6 +24,8 @@ import io.micronaut.starter.build.gradle.GradlePlugin;
 import io.micronaut.starter.feature.Category;
 import io.micronaut.starter.feature.Feature;
 import io.micronaut.starter.feature.FeatureContext;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
+import io.micronaut.starter.feature.ScalaUnsupportedFeature;
 import io.micronaut.starter.rocker.feature.build.gradle.templates.jsonschemaExtension;
 import io.micronaut.starter.feature.validator.MicronautValidationFeature;
 import io.micronaut.starter.feature.validator.ValidationFeature;
@@ -32,7 +34,7 @@ import jakarta.inject.Singleton;
 
 @Requires(property = "micronaut.starter.feature.json.schema.generator.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class JsonSchemaGeneratorFeature implements Feature {
+public class JsonSchemaGeneratorFeature implements ScalaUnsupportedFeature, RequiresBuildToolPlugin, Feature {
 
     public static final String NAME = "json-schema-generator";
     private static final String GRADLE_PLUGIN_ID = "io.micronaut.jsonschema";

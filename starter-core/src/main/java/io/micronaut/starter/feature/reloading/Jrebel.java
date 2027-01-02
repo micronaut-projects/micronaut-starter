@@ -21,13 +21,14 @@ import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.build.gradle.GradlePlugin;
 import io.micronaut.starter.build.maven.MavenPlugin;
 import io.micronaut.starter.build.maven.JvmArgumentsFeature;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
 import jakarta.inject.Singleton;
 import java.util.Collections;
 import java.util.List;
 
 @Requires(property = "micronaut.starter.feature.jrebel.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class Jrebel implements ReloadingFeature, JvmArgumentsFeature {
+public class Jrebel implements RequiresBuildToolPlugin, ReloadingFeature, JvmArgumentsFeature {
 
     private static final String JVM_ARGUMENT_AGENT_PATH = "-agentpath:~/bin/jrebel/lib/jrebel6/lib/libjrebel64.dylib";
 

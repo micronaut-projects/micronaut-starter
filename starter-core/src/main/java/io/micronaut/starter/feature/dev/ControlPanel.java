@@ -26,6 +26,7 @@ import io.micronaut.starter.feature.Feature;
 import io.micronaut.starter.feature.FeatureContext;
 import io.micronaut.starter.feature.config.ApplicationConfiguration;
 import io.micronaut.starter.feature.other.Management;
+import io.micronaut.starter.options.BuildTool;
 import jakarta.inject.Singleton;
 
 /**
@@ -93,10 +94,13 @@ public class ControlPanel implements Feature {
 
     @Override
     public void apply(GeneratorContext generatorContext) {
-        generatorContext.addDependency(MicronautDependencyUtils.controlPanelDependency().artifactId("micronaut-control-panel-ui"));
+        if (generatorContext.getBuildTool() != BuildTool.SBT) {
+            // The sbt plugin adds them to development mode
+            generatorContext.addDependency(MicronautDependencyUtils.controlPanelDependency().artifactId("micronaut-control-panel-ui"));
+            generatorContext.addDependency(MicronautDependencyUtils.controlPanelDependency().artifactId("micronaut-control-panel-management"));
+        }
         ApplicationConfiguration devConfig = generatorContext.getConfiguration(Environment.DEVELOPMENT, ApplicationConfiguration.devConfig());
 
-        generatorContext.addDependency(MicronautDependencyUtils.controlPanelDependency().artifactId("micronaut-control-panel-management"));
         devConfig.put("endpoints.all.enabled", true);
         devConfig.put("endpoints.all.sensitive", false);
         devConfig.put("endpoints.health.details-visible", "ANONYMOUS");

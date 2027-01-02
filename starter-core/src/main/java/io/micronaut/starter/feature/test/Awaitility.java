@@ -75,7 +75,8 @@ public class Awaitility implements Feature {
 
     private String getArtifactForLanguage(Language language) {
         switch (language) {
-            case JAVA: return AWAITILITY_ARTIFACT_ID;
+            case JAVA:
+            case SCALA: return AWAITILITY_ARTIFACT_ID;
             case GROOVY: return AWAITILITY_GROOVY_ARTIFACT_ID;
             case KOTLIN: return AWAITILITY_KOTLIN_ARTIFACT_ID;
             default: throw new IllegalArgumentException("Unsupported language " + language);

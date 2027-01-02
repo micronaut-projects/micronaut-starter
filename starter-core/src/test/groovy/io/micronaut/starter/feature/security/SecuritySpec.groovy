@@ -29,7 +29,7 @@ class SecuritySpec extends ApplicationContextSpec implements CommandOutputFixtur
 
         then:
         verifier.hasDependency("io.micronaut.security", "micronaut-security")
-        verifier.hasDependency("io.micronaut.security", "micronaut-security-processor", Scope.ANNOTATION_PROCESSOR, 'micronaut.security.version', true)
+        verifier.hasManagedDependency("io.micronaut.security", "micronaut-security-processor", Scope.ANNOTATION_PROCESSOR, 'micronaut.security.version')
 
         where:
         buildTool << BuildTool.values()

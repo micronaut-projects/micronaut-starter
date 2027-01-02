@@ -20,6 +20,8 @@ import org.jspecify.annotations.NonNull;
 import io.micronaut.starter.application.ApplicationType;
 import io.micronaut.starter.application.generator.GeneratorContext;
 import io.micronaut.starter.feature.Category;
+import io.micronaut.starter.options.BuildTool;
+import io.micronaut.starter.options.BuildToolUtils;
 
 public abstract class CIWorkflowFeature implements JvmFeature {
 
@@ -36,6 +38,15 @@ public abstract class CIWorkflowFeature implements JvmFeature {
     @Override
     public String getCategory() {
         return Category.CICD;
+    }
+
+    /**
+     * The workflows run the tasks and publish the images of the Micronaut Gradle and Maven plugins, unless a workflow says
+     * that it supports more build tools.
+     */
+    @Override
+    public boolean supports(BuildTool buildTool) {
+        return JvmFeature.super.supports(buildTool) && BuildToolUtils.hasBuildPlugins(buildTool);
     }
 
     @NonNull

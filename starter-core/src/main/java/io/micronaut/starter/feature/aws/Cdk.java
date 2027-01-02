@@ -43,6 +43,7 @@ import io.micronaut.starter.build.maven.ParentPom;
 import io.micronaut.starter.feature.Category;
 import io.micronaut.starter.feature.InfrastructureAsCodeFeature;
 import io.micronaut.starter.feature.MultiProjectFeature;
+import io.micronaut.starter.feature.RequiresBuildToolPlugin;
 import io.micronaut.starter.feature.architecture.CpuArchitecture;
 import io.micronaut.starter.feature.architecture.X86;
 import io.micronaut.starter.rocker.feature.aws.template.cdkappstack;
@@ -76,7 +77,7 @@ import java.util.Optional;
 
 @Requires(property = "micronaut.starter.feature.aws.cdk.enabled", value = StringUtils.TRUE, defaultValue = StringUtils.TRUE)
 @Singleton
-public class Cdk implements MultiProjectFeature, InfrastructureAsCodeFeature {
+public class Cdk implements RequiresBuildToolPlugin, MultiProjectFeature, InfrastructureAsCodeFeature {
     public static final String INFRA_MODULE = "infra";
     public static final String NAME = "aws-cdk";
     private static final String MAIN_CLASS_NAME = "Main";

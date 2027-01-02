@@ -27,6 +27,7 @@ import io.micronaut.starter.cli.command.CodeGenCommand;
 import io.micronaut.starter.cli.rocker.feature.grpc.template.groovyService;
 import io.micronaut.starter.cli.rocker.feature.grpc.template.javaService;
 import io.micronaut.starter.cli.rocker.feature.grpc.template.kotlinService;
+import io.micronaut.starter.cli.rocker.feature.grpc.template.scalaService;
 import io.micronaut.starter.io.ConsoleOutput;
 import io.micronaut.starter.io.OutputHandler;
 import io.micronaut.starter.options.Language;
@@ -42,6 +43,7 @@ import static io.micronaut.starter.application.ApplicationType.GRPC;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 
 @Command(name = "create-grpc-service", description = "Creates a gRPC service with proto file and associated test")
 @Prototype
@@ -104,6 +106,8 @@ public class CreateGrpcServiceCommand extends CodeGenCommand {
             rockerModel = groovyService.template(project);
         } else if (sourceLanguage == KOTLIN) {
             rockerModel = kotlinService.template(project);
+        } else if (sourceLanguage == SCALA) {
+            rockerModel = scalaService.template(project);
         }
         renderResult = templateRenderer.render(new RockerTemplate(path, rockerModel), overwrite);
 

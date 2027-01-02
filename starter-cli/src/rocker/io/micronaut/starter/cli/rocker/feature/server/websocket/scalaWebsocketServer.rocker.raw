@@ -1,0 +1,25 @@
+@import io.micronaut.starter.application.Project
+@import io.micronaut.starter.util.NameUtils
+
+@args (
+Project project
+)
+
+@if (project.getPackageName() != null) {
+package @NameUtils.toScalaPackageName(project.getPackageName())
+}
+
+import io.micronaut.websocket.WebSocketBroadcaster
+import io.micronaut.websocket.annotation.{OnClose, OnMessage, OnOpen, ServerWebSocket}
+
+@@ServerWebSocket("/@project.getPropertyName()/{topic}")
+class @project.getClassName()Server(broadcaster: WebSocketBroadcaster):
+
+  @@OnOpen
+  def onOpen(): Unit = ()
+
+  @@OnMessage
+  def onMessage(message: String): Unit = ()
+
+  @@OnClose
+  def onClose(): Unit = ()

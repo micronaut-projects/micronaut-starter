@@ -31,7 +31,7 @@ class SecurityOauth2Spec extends ApplicationContextSpec implements CommandOutput
 
         then:
         verifier.hasDependency("io.micronaut.security", "micronaut-security-oauth2", Scope.COMPILE)
-        verifier.hasDependency("io.micronaut.security", "micronaut-security-processor", Scope.ANNOTATION_PROCESSOR, 'micronaut.security.version', true)
+        verifier.hasManagedDependency("io.micronaut.security", "micronaut-security-processor", Scope.ANNOTATION_PROCESSOR, 'micronaut.security.version')
 
         where:
         buildTool << BuildTool.values()
@@ -46,7 +46,7 @@ class SecurityOauth2Spec extends ApplicationContextSpec implements CommandOutput
 
         then:
         verifier.hasDependency("io.micronaut.security", "micronaut-security-oauth2")
-        verifier.hasDependency("io.micronaut.security", "micronaut-security-processor", Scope.ANNOTATION_PROCESSOR, 'micronaut.security.version', true)
+        verifier.hasManagedDependency("io.micronaut.security", "micronaut-security-processor", Scope.ANNOTATION_PROCESSOR, 'micronaut.security.version')
 
         where:
         buildTool << BuildTool.values()

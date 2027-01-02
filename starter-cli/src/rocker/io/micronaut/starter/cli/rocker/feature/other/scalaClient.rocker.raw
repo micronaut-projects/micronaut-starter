@@ -1,0 +1,20 @@
+@import io.micronaut.starter.application.Project
+@import io.micronaut.starter.util.NameUtils
+
+@args (
+Project project
+)
+
+@if (project.getPackageName() != null) {
+package @NameUtils.toScalaPackageName(project.getPackageName())
+}
+
+import io.micronaut.http.HttpStatus
+import io.micronaut.http.annotation.Get
+import io.micronaut.http.client.annotation.Client
+
+@@Client("@project.getPropertyName()")
+trait @project.getClassName()Client:
+
+  @@Get("/")
+  def index(): HttpStatus

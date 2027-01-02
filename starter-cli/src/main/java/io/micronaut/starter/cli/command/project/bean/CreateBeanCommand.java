@@ -37,9 +37,11 @@ import java.io.IOException;
 import io.micronaut.starter.cli.rocker.command.project.bean.groovyBean;
 import io.micronaut.starter.cli.rocker.command.project.bean.javaBean;
 import io.micronaut.starter.cli.rocker.command.project.bean.kotlinBean;
+import io.micronaut.starter.cli.rocker.command.project.bean.scalaBean;
 import static io.micronaut.starter.options.Language.GROOVY;
 import static io.micronaut.starter.options.Language.JAVA;
 import static io.micronaut.starter.options.Language.KOTLIN;
+import static io.micronaut.starter.options.Language.SCALA;
 
 @Command(name = "create-bean", description = "Creates a singleton bean")
 @Prototype
@@ -81,6 +83,8 @@ public class CreateBeanCommand extends CodeGenCommand {
             rockerModel = groovyBean.template(project);
         } else if (config.getSourceLanguage() == KOTLIN) {
             rockerModel = kotlinBean.template(project);
+        } else if (config.getSourceLanguage() == SCALA) {
+            rockerModel = scalaBean.template(project);
         }
         renderResult = templateRenderer.render(new RockerTemplate(path, rockerModel), overwrite);
 

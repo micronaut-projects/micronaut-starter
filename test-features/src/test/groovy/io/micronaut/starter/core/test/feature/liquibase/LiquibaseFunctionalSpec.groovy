@@ -1,10 +1,9 @@
 package io.micronaut.starter.core.test.feature.liquibase
 
 import io.micronaut.starter.options.BuildTool
-import io.micronaut.starter.options.BuildToolUtils
 import io.micronaut.starter.options.Language
 import io.micronaut.starter.test.CommandSpec
-import io.micronaut.starter.util.LanguageUtils
+import io.micronaut.starter.test.LanguageBuildCombinations
 import org.gradle.testkit.runner.BuildResult
 import spock.lang.Unroll
 
@@ -26,7 +25,7 @@ class LiquibaseFunctionalSpec extends CommandSpec {
         where:
         [buildTool, language] << [
                 BuildTool.valuesGradle().toList(),
-                LanguageUtils.JVM_LANGUAGES
+                LanguageBuildCombinations.LANGUAGES
         ].combinations()
     }
 }

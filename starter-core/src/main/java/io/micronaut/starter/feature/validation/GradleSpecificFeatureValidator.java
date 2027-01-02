@@ -32,7 +32,8 @@ public class GradleSpecificFeatureValidator implements FeatureValidator {
 
     @Override
     public void validatePostProcessing(Options options, ApplicationType applicationType, Set<Feature> features) {
-        if (features.stream().anyMatch(GradleSpecificFeature.class::isInstance) && !options.getBuildTool().isGradle()) {
+        if (!options.getBuildTool().isGradle()
+                && features.stream().anyMatch(feature -> feature instanceof GradleSpecificFeature && !feature.supports(options.getBuildTool()))) {
             throw new IllegalArgumentException("Feature only supported by Gradle");
         }
     }

@@ -1,0 +1,27 @@
+@import io.micronaut.starter.build.sbt.SbtBuild
+@import io.micronaut.starter.build.sbt.SbtValidation
+@import java.util.List
+@args (SbtValidation validation, boolean aot, boolean testResources, List<String> testResourcesModules, boolean nativeImage)
+@if (!validation.enabled()) {
+// With true, sbt runs micronautValidateConfiguration before the application and the tests
+micronautValidationEnabled := false,
+}
+@if (!validation.options().isEmpty()) {
+micronautValidationOptions := @SbtBuild.seq(validation.options()),
+}
+@for ((String configuration, List<String> environments) : validation.environments()) {
+@configuration / micronautValidationEnvironments ++= @SbtBuild.seq(environments),
+}
+@if (aot) {
+micronautAotEnabled := true,
+}
+@if (testResources) {
+micronautTestResourcesEnabled := true,
+}
+@if (testResources && !testResourcesModules.isEmpty()) {
+micronautTestResourcesModules := @SbtBuild.seq(testResourcesModules),
+}
+@if (nativeImage) {
+// Uses the GraalVM in GRAALVM_HOME instead of downloading one
+nativeImageInstalled := true,
+}

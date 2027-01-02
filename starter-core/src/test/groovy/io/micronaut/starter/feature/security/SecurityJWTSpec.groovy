@@ -30,7 +30,7 @@ class SecurityJWTSpec extends ApplicationContextSpec  implements CommandOutputFi
 
         then:
         verifier.hasDependency("io.micronaut.security", "micronaut-security-jwt", Scope.COMPILE)
-        verifier.hasDependency("io.micronaut.security", "micronaut-security-processor", Scope.ANNOTATION_PROCESSOR, 'micronaut.security.version', true)
+        verifier.hasManagedDependency("io.micronaut.security", "micronaut-security-processor", Scope.ANNOTATION_PROCESSOR, 'micronaut.security.version')
 
         where:
         buildTool << BuildTool.values()
