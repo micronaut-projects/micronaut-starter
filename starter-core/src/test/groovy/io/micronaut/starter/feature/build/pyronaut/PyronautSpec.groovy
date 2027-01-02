@@ -91,12 +91,38 @@ class PyronautSpec extends BeanContextSpec implements CommandOutputFixture {
         codingSkill.contains("name: pyronaut-coding")
         codingSkill.contains("Prefer classless route modules")
         // the route example declares the attribute on a line of its own, not only in the prose
-        codingSkill.contains("\nmessage_service: MessageService = Inject()\n")
-        !codingSkill.contains("message_service: Annotated[MessageService, Inject]\n")
-        codingSkill.contains("from micronaut.http.annotation import Get")
+        codingSkill.contains("\nmessage_service: MessageService = context.Inject()\n")
+        !codingSkill.contains("message_service: Annotated[MessageService, context.Inject]\n")
+        codingSkill.contains("from pyronaut import context, http")
+        codingSkill.contains('@http.get("/hello/{name}", produces="application/json")')
+        !codingSkill.contains("from jakarta.inject import Inject")
         codingSkill.contains("not `from io.micronaut.http.annotation import Get`")
+        // a snake_case name a facade member already has leaves the annotation its Java name only
+        codingSkill.contains("so the annotation is `@http.Status`")
+        // the starter declares pyronaut-requests for tests only
+        codingSkill.contains('add `"io.micronaut.pyronaut:micronaut-pyronaut-requests"` to `runtime` under `[tool.pyronaut.dependencies]`')
+        // pyronaut install already adds the Netty event loop, so the skill does not ask for a declaration
+        codingSkill.contains("`pyronaut install` adds it to the runtime dependencies, so do not declare it")
+        !codingSkill.contains("which needs `io.micronaut:micronaut-context-python-netty` in the runtime dependencies")
         codingSkill.contains("from micronaut.core.async_.annotation import SingleResult")
         codingSkill.contains("do not use `micronaut-jackson-databind`, `hibernate-jpa`, or `hibernate-validator`")
+
+        and: 'the traps agents fall into'
+        codingSkill.contains("## Traps")
+        codingSkill.contains("repository.findById(id).orElse(None)")
+        codingSkill.contains("**No sockets.**")
+        codingSkill.contains("`graalpy.context.allow-create-thread`")
+        codingSkill.contains("`allow-native-access = true`")
+        codingSkill.contains("io.micronaut:micronaut-context-python-netty")
+        codingSkill.contains("is never registered")
+
+        and: 'agents that do not look under .agents/skills find them'
+        String agents = output["AGENTS.md"]
+        agents.contains("This is a Pyronaut project")
+        agents.contains(".agents/skills/pyronaut-project/SKILL.md")
+        agents.contains(".agents/skills/pyronaut-cli/SKILL.md")
+        agents.contains(".agents/skills/pyronaut-coding/SKILL.md")
+        output["CLAUDE.md"] == "@AGENTS.md\n"
     }
 
     void "pyronaut supports database dependencies and test resources metadata"() {
