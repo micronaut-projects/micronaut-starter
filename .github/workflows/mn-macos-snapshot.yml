@@ -78,7 +78,7 @@ jobs:
           cp ./LICENSE mn-darwin-aarch64-snapshot/
           zip -r mn-darwin-aarch64-snapshot.zip ./mn-darwin-aarch64-snapshot -x '*.DS_Store*' -x '__MAC_OSX'
       - name: "🆙 Upload Snapshot"
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/4.4.x'
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/5.3.x'
         uses: actions/upload-artifact@v7
         with:
           name: mn-darwin-aarch64-snapshot
