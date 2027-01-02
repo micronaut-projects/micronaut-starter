@@ -26,6 +26,7 @@ class PyronautSpec extends BeanContextSpec implements CommandOutputFixture {
         !output.containsKey("src/example/micronaut/controller.py")
         !output.containsKey("src/example/micronaut/services.py")
         output.containsKey("tests/test_application.py")
+        !output.containsKey(".gitattributes")
         output.containsKey(".gitignore")
         output.containsKey("README.md")
         output.containsKey(".agents/skills/pyronaut-project/SKILL.md")

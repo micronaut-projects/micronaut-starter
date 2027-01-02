@@ -20,15 +20,16 @@ class GradleJdkVersionSpec extends BeanContextSpec  implements CommandOutputFixt
         Map<String, String> output = generate(ApplicationType.DEFAULT, options, [])
 
         then:
+        output.containsKey('.gitattributes')
         output.containsKey('gradlew')
         output.containsKey('gradlew.bat')
         output.containsKey('gradle/wrapper/gradle-wrapper.jar')
         output.containsKey('gradle/wrapper/gradle-wrapper.properties')
 
-        when:
-        String wrapperProperties = output.get('gradle/wrapper/gradle-wrapper.properties')
+        and:
 
-        then:
-        wrapperProperties.contains('distributionUrl=https\\://services.gradle.org/distributions/gradle-9.6.0-bin.zip')
+        output[".gitattributes"].contains("gradlew")
+        output["gradle/wrapper/gradle-wrapper.properties"]
+            .contains("distributionUrl=https\\://services.gradle.org/distributions/gradle-9.6.0-bin.zip")
     }
 }
