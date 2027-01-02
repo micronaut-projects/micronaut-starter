@@ -13,8 +13,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  build:
-    name: Builds Linux Native CLI
+  amd64:
+    name: Builds Linux x64 Native CLI
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
@@ -49,3 +49,38 @@ jobs:
         with:
           name: mn-linux-amd64-snapshot
           path: mn-linux-amd64-snapshot.zip
+  arm64:
+    name: Builds Linux Arm Native CLI
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-26.04-arm
+    steps:
+      - name: "⬇ Checkout the repository"
+        uses: actions/checkout@v7
+      - name: "☕️ Setup GraalVM"
+        uses: graalvm/setup-graalvm@v1.6.9
+        with:
+          java-version: '25.0.3'
+          distribution: 'graalvm'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: "📸 Build the Native Image (mostly-static)"
+        run: ./gradlew micronaut-cli:nativeCompile --no-daemon -Pstatic-nolibc
+        env:
+          DEVELOCITY_ACCESS_KEY: ${{ secrets.GRADLE_ENTERPRISE_ACCESS_KEY }}
+      - name: "✅ Verify Build"
+        run: ./starter-cli/build/native/nativeCompile/mn --version
+      - name: "✅ Verify Create App"
+        run: ./starter-cli/build/native/nativeCompile/mn create-app test
+      - name: "👷‍♀️Package Build"
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
+        run: |
+          mkdir -p mn-linux-aarch64-snapshot/bin
+          mv ./starter-cli/build/native/nativeCompile/mn mn-linux-aarch64-snapshot/bin
+          cp ./LICENSE mn-linux-aarch64-snapshot/
+          zip -r mn-linux-aarch64-snapshot.zip ./mn-linux-aarch64-snapshot
+      - name: "🆙 Upload Snapshot"
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/5.3.x'
+        uses: actions/upload-artifact@v7
+        with:
+          name: mn-linux-aarch64-snapshot
+          path: mn-linux-aarch64-snapshot.zip
